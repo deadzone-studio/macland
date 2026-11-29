@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- F z czerwona kropka (Theme.accent #ff3b30). Litera biala; w Quickshell mozna przebarwic przez ColorOverlay/MultiEffect. -->
+  <path fill="#ffffff" d="M14 8h34v11H27v8h18v10H27v19H14z"/>
+  <circle fill="#ff3b30" cx="47" cy="50" r="6"/>
+</svg>

@@ -1,0 +1,82 @@
+// Prawa strona paska jak w menu barze Maca. Od lewej: lupa, tray za „^”, kropka nagrywania,
+// centrum sterowania, pogoda, układ klawiatury, awatar + nick, data i godzina.
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import ".."
+
+Row {
+    id: root
+    spacing: 4
+
+    RightRecWatch { id: rec }
+    RightControlPopup { id: controlPopup; rec: rec }
+
+    function nextLayout() { Quickshell.execDetached(["hyprctl", "switchxkblayout", "main", "next"]) }
+
+    // sterowanie testowe: qs ipc -p <shell> call barright <funkcja> — te same funkcje co kliknięcia
+    IpcHandler {
+        target: "barright"
+        function control(): void { controlPopup.toggle() }
+        function tray(): void { trayRow.toggle() }
+        function layout(): void { root.nextLayout() }
+        function state(): string {
+            return JSON.stringify({
+                control: controlPopup.open,
+                tray: trayRow.expanded,
+                trayItems: trayRow.items.length,
+                layout: keyboard.code,
+                weather: weather.ok ? weather.temp + "°C " + weather.describe(weather.code) : null,
+                lang: I18n.lang,
+                recording: rec.apps,
+            })
+        }
+    }
+
+    // lupa: na razie tylko hover
+    RightButton {
+        anchors.verticalCenter: parent.verticalCenter
+        RightIcon { anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15 }
+    }
+
+    RightTray { id: trayRow; anchors.verticalCenter: parent.verticalCenter }
+
+    // pomarańczowa kropka: coś używa mikrofonu/kamery
+    Item {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: rec.active
+        width: 14
+        height: 24
+        Rectangle {
+            anchors.centerIn: parent
+            width: 7; height: 7; radius: 3.5
+            color: Theme.dot
+        }
+    }
+
+    RightButton {
+        anchors.verticalCenter: parent.verticalCenter
+        active: controlPopup.open
+        onClicked: controlPopup.toggle()
+        RightIcon { anchors.verticalCenter: parent.verticalCenter; name: "sliders"; size: 16 }
+    }
+
+    RightWeather { id: weather; anchors.verticalCenter: parent.verticalCenter }
+
+    // klik = następny układ
+    RightButton {
+        anchors.verticalCenter: parent.verticalCenter
+        onClicked: root.nextLayout()
+        RightKeyboard { id: keyboard; anchors.verticalCenter: parent.verticalCenter }
+    }
+
+    RightButton {
+        anchors.verticalCenter: parent.verticalCenter
+        RightUser { anchors.verticalCenter: parent.verticalCenter }
+    }
+
+    RightButton {
+        anchors.verticalCenter: parent.verticalCenter
+        RightClock { anchors.verticalCenter: parent.verticalCenter }
+    }
+}

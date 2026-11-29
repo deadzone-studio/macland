@@ -1,0 +1,5 @@
+debug.log
+plugins/*/
+.lab-agent.env
+ref/
+.lab-*.env
