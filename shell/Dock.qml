@@ -6,9 +6,14 @@ import Quickshell.Wayland
 import QtQuick
 import "dock"
 
+// Dock tylko na głównym ekranie. Okno kluczowane ekranem (Variants po Screens.mainModel): zmiana głównego
+// ekranu tworzy nowe okno — `screen` żywego okna nigdy się nie zmienia (setScreen wywracał quickshella).
+Scope {
+Variants {
+model: Screens.mainModel
 PanelWindow {
-    // dock tylko na głównym ekranie (Screens.main: ustawienie albo ekran z fokusem przy starcie)
-    screen: Screens.main
+    required property var modelData
+    screen: modelData
     WlrLayershell.namespace: "tl-dock"
     // cała szerokość ekranu: warstwa nie zmienia szerokości w locie (dochodzące apki i powiększenie by się ucinały),
     // a i tak klika się tylko w belkę (maska), rozmycie jest tylko pod nieprzezroczystymi pikselami
@@ -23,4 +28,6 @@ PanelWindow {
         id: content
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
     }
+}
+}
 }

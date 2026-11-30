@@ -5,13 +5,18 @@ import Quickshell.Io
 import QtQuick
 import ".."
 import "../notifications"
+import "../spotlight"
 
 Row {
     id: root
     spacing: 4
 
     RightRecWatch { id: rec }
-    RightControlPopup { id: controlPopup; rec: rec }
+    // pasek, w którym siedzi ta strefa (Bar.qml: pasek na każdym ekranie, `primary` = główny ekran)
+    readonly property var barWindow: QsWindow.window
+    readonly property var barScreen: barWindow ? barWindow.screen : null
+
+    RightControlPopup { id: controlPopup; rec: rec; screen: root.barScreen }
 
     function toggleCenter() { NotifStore.centerOpen = !NotifStore.centerOpen }
     function nextLayout() { Quickshell.execDetached(["hyprctl", "switchxkblayout", "main", "next"]) }
@@ -19,6 +24,7 @@ Row {
     // sterowanie testowe: qs ipc -p <shell> call barright <funkcja> — te same funkcje co kliknięcia
     IpcHandler {
         target: "barright"
+        enabled: !!root.barWindow && !!root.barWindow.primary   // tylko pasek głównego ekranu
         function control(): void { controlPopup.toggle() }
         function tray(): void { trayRow.toggle() }
         function layout(): void { root.nextLayout() }
@@ -38,12 +44,11 @@ Row {
         }
     }
 
-    // lupa: Spotlight
-    Spotlight { id: spotlight }
+    // lupa: Spotlight (jedno okno w shell.qml) na ekranie tego paska
     RightButton {
         anchors.verticalCenter: parent.verticalCenter
-        active: spotlight.open
-        onClicked: spotlight.toggle()
+        active: SpotlightState.open && SpotlightState.screen === root.barScreen
+        onClicked: SpotlightState.toggle(root.barScreen)
         RightIcon { anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15 }
     }
 

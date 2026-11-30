@@ -12,11 +12,13 @@ PanelWindow {
     property var entries: []
     property real menuX: 0
     property var barWindow: null
-    property bool open: false
+    // Okno istnieje tylko, gdy menu jest otwarte (LazyLoader w BarLeft), a ekran dostaje raz, przy tworzeniu:
+    // zmiana ekranu żywego okna (QWindow::setScreen) wywracała quickshella.
+    property bool open: true
     signal dismiss()
+    signal chosen(var run)       // akcja do wykonania po zamknięciu menu (wykonuje BarLeft, menu już nie istnieje)
 
     visible: open
-    screen: barWindow ? barWindow.screen : null   // menu na tym ekranie, na którego pasku kliknięto
     WlrLayershell.namespace: "tl-popup"
     WlrLayershell.layer: WlrLayer.Top
     // Otwarte menu bierze klawiaturę (Esc, strzałki, Enter) niezależnie od tego, czy otworzyła je mysz, czy IPC.
@@ -34,12 +36,9 @@ PanelWindow {
     function trigger(i) {
         const e = entries[i]
         if (!e || e.sep || e.enabled === false) return
+        if (e.run) win.chosen(e.run)
         win.dismiss()
-        // akcja po zamknięciu menu, gdy klawiatura i aktywne okno wróciły do apki (dispatch działa na aktywnym oknie)
-        if (e.run) { pending = e.run; runLater.restart() }
     }
-    property var pending: null
-    Timer { id: runLater; interval: Theme.anim; onTriggered: { const f = win.pending; win.pending = null; if (f) f() } }
     function step(d) {
         if (entries.length === 0) return
         let i = current
@@ -50,9 +49,10 @@ PanelWindow {
         }
     }
 
+    function start() { current = -1; body.opacity = 0; body.y = -4; appear.restart(); armGrab.restart() }
+    Component.onCompleted: if (open) start()
     onOpenChanged: {
-        current = -1
-        if (open) { body.opacity = 0; body.y = -4; appear.restart(); armGrab.restart() }
+        if (open) start()
         else { armGrab.stop(); grab.active = false }
     }
     onEntriesChanged: current = -1

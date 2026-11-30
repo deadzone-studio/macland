@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
-import Quickshell.Io
 import QtQuick
 import ".."
 
@@ -43,8 +42,12 @@ Item {
     readonly property bool fits: maxWidth >= baseWidth   // nawet to się nie mieści: wyspa znika
     readonly property bool shown: hasPlayer && fits
 
+    // ekran paska, w którym siedzi wyspa: wyspa i popup wychodzą na tym samym ekranie
+    readonly property var barScreen: root.QsWindow.window ? root.QsWindow.window.screen : null
+
     PanelWindow {
         id: islandWin
+        screen: root.barScreen
         WlrLayershell.namespace: "tl-island"
         WlrLayershell.layer: WlrLayer.Overlay
         exclusionMode: ExclusionMode.Ignore
@@ -134,6 +137,7 @@ Item {
 
     MusicPopup {
         id: popup
+        screen: root.barScreen
         player: root.player
         players: root.players
         open: root.popupOpen
@@ -142,17 +146,15 @@ Item {
         onPlayerChosen: p => root.chosen = p
     }
 
-    // sterowanie testowe: qs ipc -p <shell> call island toggle | tab Urządzenia | state
-    IpcHandler {
-        target: "island"
-        function toggle(): void { root.toggle(); }
-        function tab(name: string): void {
-            const n = name.toLowerCase();
-            if (n === "muzyka" || n === "music") popup.selectTab("music");
-            else if (n === "urządzenia" || n === "urzadzenia" || n === "devices") popup.selectTab("devices");
-        }
-        function state(): string {
-            return JSON.stringify({
+    // sterowanie testowe: jeden IpcHandler „island” w Bar.qml woła te funkcje na wyspie paska głównego ekranu
+    function ipcTab(name) {
+        const n = name.toLowerCase();
+        if (n === "muzyka" || n === "music") popup.selectTab("music");
+        else if (n === "urządzenia" || n === "urzadzenia" || n === "devices") popup.selectTab("devices");
+    }
+    function stateText() {
+        return JSON.stringify({
+                screen: root.barScreen ? root.barScreen.name : null,
                 open: root.popupOpen,
                 tab: popup.tab,
                 shown: root.shown,
@@ -162,7 +164,6 @@ Item {
                 player: root.player ? root.player.identity : null,
                 playing: root.player ? root.player.isPlaying : false,
                 title: root.player ? root.player.trackTitle : null
-            });
-        }
+        });
     }
 }

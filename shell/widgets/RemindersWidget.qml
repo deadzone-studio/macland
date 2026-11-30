@@ -42,8 +42,11 @@ WidgetCard {
     function startAdding() { input.visible = true; input.forceActiveFocus() }
 
     // do testów (wtype): reminders focus → pole dodawania bierze klawiaturę; reminders add "tekst" → dodaje od razu
+    Component.onCompleted: RemindersOwner.claim(root)
+    Component.onDestruction: RemindersOwner.release(root)
     IpcHandler {
         target: "reminders"
+        enabled: RemindersOwner.owner === root
         function focus(): string { root.startAdding(); return input.activeFocus ? "focus" : "no focus" }
         function add(text: string): string { root.add(text); return root.open.length + "" }
         function list(): string { return root.open.map(r => r.text).join("\n") }

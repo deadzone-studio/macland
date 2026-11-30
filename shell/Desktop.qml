@@ -8,9 +8,15 @@ import QtQuick
 import QtQuick.Shapes
 import "widgets"
 
+// Widgety tylko na głównym ekranie. Okno kluczowane ekranem (Variants po Screens.mainModel): zmiana głównego
+// ekranu tworzy nowe okno, stare znika — `screen` żywego okna nigdy się nie zmienia.
+Scope {
+Variants {
+model: Screens.mainModel
 PanelWindow {
     id: desk
-    screen: Screens.main                   // widgety tylko na głównym ekranie, jak dock
+    required property var modelData
+    screen: modelData
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "tl-widgets"
     // OnDemand: pole „Dodaj przypomnienie” i inne TextInput w widgetach dostają klawiaturę po kliknięciu
@@ -295,10 +301,11 @@ PanelWindow {
 
     // panel edycji w osobnej warstwie NAD widgetami (tl-popup, Top): widget na dolnych wierszach nie wchodzi
     // na panel, tylko jest pod nim rozmyty; dolne wiersze siatki zostają do użytku
+    LazyLoader {
+    active: desk.editing && desk.visible
     PanelWindow {
         id: editWin
-        screen: desk.screen
-        visible: desk.editing && desk.visible
+        screen: desk.modelData
         WlrLayershell.namespace: "tl-popup"
         WlrLayershell.layer: WlrLayer.Top
         anchors { bottom: true }
@@ -320,4 +327,7 @@ PanelWindow {
             onDoneRequested: desk.setEditing(false)
         }
     }
+    }
+}
+}
 }

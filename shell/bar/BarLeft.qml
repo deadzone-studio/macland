@@ -146,14 +146,24 @@ Row {
         openKey = key
     }
 
-    LeftMenu {
-        id: menu
-        open: root.openKey !== ""
-        barWindow: root.QsWindow.window
-        menuX: root.openItem ? root.openItem.mapToItem(null, 0, 0).x : 0
-        entries: root.openKey !== "" ? root.menuFor(root.openKey) : []
-        onDismiss: root.openKey = ""
+    // Menu tworzone przy otwarciu i niszczone przy zamknięciu; ekran paska dostaje raz, przy tworzeniu
+    // (bez QWindow::setScreen na żywym oknie — to wywracało quickshella przy przeładowaniu i zmianie ekranów).
+    LazyLoader {
+        id: menuLoader
+        active: root.openKey !== ""
+        LeftMenu {
+            screen: root.QsWindow.window ? root.QsWindow.window.screen : null
+            barWindow: root.QsWindow.window
+            menuX: root.openItem ? root.openItem.mapToItem(null, 0, 0).x : 0
+            entries: root.openKey !== "" ? root.menuFor(root.openKey) : []
+            onDismiss: root.openKey = ""
+            onChosen: run => { root.pending = run; runLater.restart() }
+        }
     }
+    readonly property var menu: menuLoader.item
+    // akcja z menu po jego zamknięciu, gdy klawiatura i aktywne okno wróciły do apki (dispatch działa na aktywnym oknie)
+    property var pending: null
+    Timer { id: runLater; interval: Theme.anim; onTriggered: { const f = root.pending; root.pending = null; if (f) f() } }
 
     // --- pasek -----------------------------------------------------------------
     LeftTitle {
@@ -206,6 +216,7 @@ Row {
     function stateText() {
         if (openKey === "") return "zamkniete"
         const k = openKey === "logo" ? "F" : (openItem === app ? "app" : openKey)
+        if (!menu) return k + ": …"
         const cur = menu.entries[menu.current]
         return k + ": " + menu.entries.filter(e => !e.sep).map(e => e.label).join(" | ")
             + " [wybrane: " + (cur ? cur.label : "-") + "]"
@@ -218,10 +229,10 @@ Row {
         if (!t.open) t.clicked()
         return root.stateText()
     }
-    function ipcClose() { if (menu.open) menu.dismiss(); return root.stateText() }
+    function ipcClose() { if (menu) menu.dismiss(); return root.stateText() }
     // n-ta pozycja otwartego menu (od 0, bez separatorów, jak w state()) — jak strzałki + Enter
     function ipcPick(i) {
-        if (!menu.open) return "menu zamkniete"
+        if (!menu) return "menu zamkniete"
         const e = menu.entries.filter(e => !e.sep)[i]
         if (!e) return "brak pozycji " + i
         if (e.enabled === false) return "wylaczone: " + e.label

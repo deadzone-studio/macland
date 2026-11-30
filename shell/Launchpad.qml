@@ -11,6 +11,7 @@ import "dock"
 PanelWindow {
     id: lp
     WlrLayershell.namespace: "tl-popup"
+    screen: Screens.byName(LaunchpadState.screenName) || Screens.main
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: LaunchpadState.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

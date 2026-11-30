@@ -1,6 +1,7 @@
 // Spotlight jak w macOS: szklane pole na środku górnej 1/3 ekranu, wyniki od razu pod nim.
 // Źródła w spotlight/SpotlightSearch.qml. Strzałki wybierają, Tab skacze do następnej grupy, Enter otwiera, Esc zamyka.
-// Otwieranie: lupa w pasku (bar/BarRight) i `qs ipc -p <shell> call spotlight toggle`.
+// Jedno okno na cały shell (shell.qml), otwiera się na ekranie z SpotlightState.screen:
+// lupa w pasku = ekran tego paska, IPC/skrót (`tools/lab-ipc.sh spotlight toggle`) = ekran z fokusem.
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -9,11 +10,12 @@ import "spotlight"
 
 PanelWindow {
     id: win
-    property bool open: false
+    readonly property bool open: SpotlightState.open
     property int current: 0
     property point lastMouse: Qt.point(-1, -1)
 
-    function toggle() { open = !open }
+    function toggle() { SpotlightState.toggle(null) }
+    function close() { SpotlightState.open = false }
     onOpenChanged: {
         if (open) {
             field.text = ""
@@ -22,6 +24,9 @@ PanelWindow {
             field.forceActiveFocus()
         }
     }
+    onScreenChanged: if (open) field.forceActiveFocus()
+
+    screen: SpotlightState.screen
 
     WlrLayershell.namespace: "tl-popup"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -34,7 +39,7 @@ PanelWindow {
     SpotlightSearch {
         id: engine
         query: field.text
-        onLaunched: win.open = false
+        onLaunched: win.close()
         onResultsChanged: win.current = Math.min(win.current, Math.max(0, results.length - 1))
     }
 
@@ -56,7 +61,7 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         enabled: win.open
-        onClicked: win.open = false
+        onClicked: win.close()
     }
 
     Item {
@@ -106,7 +111,7 @@ PanelWindow {
                 }
                 Keys.onPressed: e => {
                     const n = engine.results.length
-                    if (e.key === Qt.Key_Escape) { win.open = false; e.accepted = true }
+                    if (e.key === Qt.Key_Escape) { win.close(); e.accepted = true }
                     else if (e.key === Qt.Key_Down) { if (n) win.current = (win.current + 1) % n; e.accepted = true }
                     else if (e.key === Qt.Key_Up) { if (n) win.current = (win.current - 1 + n) % n; e.accepted = true }
                     else if (e.key === Qt.Key_Tab) { win.groupJump(1); e.accepted = true }
@@ -198,17 +203,17 @@ PanelWindow {
     IpcHandler {
         target: "spotlight"
         function toggle(): bool { win.toggle(); return win.open }
-        function search(text: string): void { win.open = true; field.text = text }
+        function search(text: string): void { if (!win.open) win.toggle(); field.text = text }
         function key(k: string): void {
             const n = engine.results.length
             if (k === "down" && n) win.current = (win.current + 1) % n
             else if (k === "up" && n) win.current = (win.current - 1 + n) % n
             else if (k === "tab") win.groupJump(1)
             else if (k === "enter") engine.activate(win.current)
-            else if (k === "esc") win.open = false
+            else if (k === "esc") win.close()
         }
         function state(): string {
-            return JSON.stringify({ open: win.open, query: field.text, current: win.current, files: engine.searchingFiles,
+            return JSON.stringify({ open: win.open, screen: win.screen ? win.screen.name : "", query: field.text, current: win.current, files: engine.searchingFiles,
                                     results: engine.results.map(r => r.group + ": " + r.title) })
         }
     }

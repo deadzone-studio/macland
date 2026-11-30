@@ -22,6 +22,18 @@ Scope {
         function state(): string { const l = barScope.primaryLeft(); return l ? l.stateText() : "brak paska" }
         function pick(i: int): string { const l = barScope.primaryLeft(); return l ? l.ipcPick(i) : "brak paska" }
     }
+    // wyspa: tak samo jeden handler, na pasku głównego ekranu
+    function primaryIsland() {
+        const bars = bars_.instances
+        const b = bars.find(w => w.primary) || bars[0]
+        return b ? b.islandZone : null
+    }
+    IpcHandler {
+        target: "island"
+        function toggle(): string { const i = barScope.primaryIsland(); if (!i) return "brak paska"; i.toggle(); return i.popupOpen ? "open" : "closed" }
+        function tab(name: string): string { const i = barScope.primaryIsland(); if (!i) return "brak paska"; i.ipcTab(name); return name }
+        function state(): string { const i = barScope.primaryIsland(); return i ? i.stateText() : "brak paska" }
+    }
 Variants {
 id: bars_
 model: Quickshell.screens
@@ -30,6 +42,7 @@ PanelWindow {
     screen: modelData
     readonly property bool primary: Screens.isMain(modelData)
     readonly property Item leftZone: left
+    readonly property Item islandZone: island
     WlrLayershell.namespace: "tl-bar"
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
@@ -39,6 +52,7 @@ PanelWindow {
 
     BarLeft   { id: left; anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 10 } }
     BarIsland {
+        id: island
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter }
         // wyspa jest na środku: mieści się w podwójnej mniejszej odległości od środka do BarLeft/BarRight, z odstępem 12px
         maxWidth: Math.max(0, 2 * Math.min(parent.width / 2 - (left.x + left.width), right.x - parent.width / 2) - 24)

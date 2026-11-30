@@ -12,6 +12,7 @@ ShellRoot {
     Launchpad {}
     Notifications {}
     SettingsWindow {}
+    Spotlight {}
 
     // bez dymka „Config reloaded” przy każdym zapisie pliku
     Connections {
