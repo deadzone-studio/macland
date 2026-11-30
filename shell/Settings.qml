@@ -168,7 +168,13 @@ Singleton {
     readonly property string shortcutMod: (Quickshell.env("MACLAND_MOD") || "SUPER").toUpperCase()
     readonly property var shortcutActions: ["spotlight", "launchpad", "settings", "notifications", "widgets",
                                             "terminal", "close", "fullscreen", "float", "restart"]
-    readonly property var shortcutDefaults: ({
+    // domyślne jak w hypr/macland-binds.lua: na prawdziwym pulpicie (SUPER) inne, żeby nie nadpisać skrótów usera;
+    // w labach (ALT) pełny zestaw. "" = domyślnie wyłączony.
+    readonly property var shortcutDefaults: shortcutMod === "SUPER" ? ({
+        spotlight: "SUPER + SPACE", launchpad: "SUPER + D", settings: "SUPER + COMMA",
+        notifications: "SUPER + SHIFT + N", widgets: "SUPER + SHIFT + W",
+        terminal: "", close: "", fullscreen: "", float: "", restart: ""
+    }) : ({
         spotlight: shortcutMod + " + SPACE", launchpad: shortcutMod + " + L", settings: shortcutMod + " + COMMA",
         notifications: shortcutMod + " + N", widgets: shortcutMod + " + W", terminal: shortcutMod + " + RETURN",
         close: shortcutMod + " + Q", fullscreen: shortcutMod + " + F", float: shortcutMod + " + V",
