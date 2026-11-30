@@ -14,8 +14,9 @@ Item {
     readonly property var available: Registry.widgets.filter(w => Registry.available(w.id) && !placed.includes(w.id))
     readonly property var selected: Registry.byId(selectedId)
 
-    implicitWidth: Math.min(row.implicitWidth + 24, parent ? parent.width - 32 : 900)
-    implicitHeight: 92
+    property real maxWidth: 900          // szerokość ekranu minus marginesy (ustawia Desktop)
+    implicitWidth: Math.min(row.implicitWidth + 24, maxWidth)
+    implicitHeight: 104
 
     GlassPanel { anchors.fill: parent; radius: Theme.radius; fill: Theme.barFill }
 
@@ -28,8 +29,8 @@ Item {
         // galeria
         Flickable {
             id: gallery
-            width: Math.min(contentWidth, root.parent ? root.parent.width - 32 - 24 - side.width - 24 : 600)
-            height: 72
+            width: Math.min(contentWidth, root.maxWidth - 24 - side.width - 24)
+            height: 84
             contentWidth: tiles.implicitWidth
             clip: true
             flickableDirection: Flickable.HorizontalFlick
@@ -43,7 +44,7 @@ Item {
                     Item {
                         id: tile
                         required property var modelData
-                        width: 84; height: 72
+                        width: 96; height: 84
                         Rectangle {
                             anchors.fill: parent
                             radius: Theme.radiusSmall
@@ -60,10 +61,14 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: 44
+                            y: 42
                             width: parent.width - 8
                             horizontalAlignment: Text.AlignHCenter
+                            // dłuższe nazwy („Teraz odtwarzane”) w dwóch liniach zamiast „Teraz odtwa…”
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                             elide: Text.ElideRight
+                            lineHeight: 0.95
                             text: tile.modelData.name
                             color: Theme.text
                             font.family: Theme.font
@@ -99,7 +104,9 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, 140)
+                width: Math.min(implicitWidth, 170)
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 text: root.selected ? root.selected.name : I18n.t("Kliknij widget, by zmienić rozmiar", "Click a widget to resize")
                 color: root.selected ? Theme.text : Theme.textDim

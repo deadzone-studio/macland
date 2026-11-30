@@ -14,7 +14,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "tl-widgets"
     // OnDemand: pole „Dodaj przypomnienie” i inne TextInput w widgetach dostają klawiaturę po kliknięciu
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // widget z otwartym polem tekstowym (Przypomnienia) ustawia keyboardWanted: wtedy klawiatura na wyłączność,
+    // także gdy otwarte jest okno aplikacji; poza tym OnDemand (klawiatura po kliknięciu)
+    property bool keyboardWanted: false
+    WlrLayershell.keyboardFocus: keyboardWanted ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     visible: Settings.widgetsVisible       // Ustawienia → Widgety → Pokazuj widgety
@@ -113,7 +116,9 @@ PanelWindow {
         if (!Registry.byId(id)) return "nieznany widget: " + id
         if (!Registry.available(id)) return "brak pliku widgetu: " + Registry.byId(id).file
         if (layout.some(e => e.id === id)) return "już jest: " + id
-        const sz = size && Registry.allows(id, size) ? size : Registry.defaultSize(id)
+        // pusty rozmiar = domyślny; niedozwolony odrzucamy (jak resize), zamiast po cichu zmieniać
+        if (size && !Registry.allows(id, size)) return "rozmiar niedozwolony: " + size + " (" + Registry.byId(id).sizes.join(", ") + ")"
+        const sz = size || Registry.defaultSize(id)
         const s = findSpot(layout, sz, "")
         if (!s) return "brak miejsca na " + id + " " + sz
         const l = copy(layout); l.push({ id: id, size: sz, x: s.x, y: s.y })
@@ -288,18 +293,31 @@ PanelWindow {
         }
     }
 
-    EditPanel {
-        visible: desk.editing
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.dockHeight + 24
-        width: implicitWidth
-        height: implicitHeight
-        placed: desk.layout.map(e => e.id)
-        selectedId: desk.selectedId
-        selectedSize: (desk.layout.find(e => e.id === desk.selectedId) || {}).size || ""
-        onAddRequested: id => desk.add(id, "")
-        onResizeRequested: (id, size) => desk.resize(id, size)
-        onDoneRequested: desk.setEditing(false)
+    // panel edycji w osobnej warstwie NAD widgetami (tl-popup, Top): widget na dolnych wierszach nie wchodzi
+    // na panel, tylko jest pod nim rozmyty; dolne wiersze siatki zostają do użytku
+    PanelWindow {
+        id: editWin
+        screen: desk.screen
+        visible: desk.editing && desk.visible
+        WlrLayershell.namespace: "tl-popup"
+        WlrLayershell.layer: WlrLayer.Top
+        anchors { bottom: true }
+        margins { bottom: 16 }
+        exclusiveZone: 0
+        color: "transparent"
+        implicitWidth: panel.implicitWidth
+        implicitHeight: panel.implicitHeight
+
+        EditPanel {
+            id: panel
+            anchors.fill: parent
+            maxWidth: desk.width - 32
+            placed: desk.layout.map(e => e.id)
+            selectedId: desk.selectedId
+            selectedSize: (desk.layout.find(e => e.id === desk.selectedId) || {}).size || ""
+            onAddRequested: id => desk.add(id, "")
+            onResizeRequested: (id, size) => desk.resize(id, size)
+            onDoneRequested: desk.setEditing(false)
+        }
     }
 }
