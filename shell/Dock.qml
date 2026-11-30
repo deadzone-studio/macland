@@ -7,6 +7,8 @@ import QtQuick
 import "dock"
 
 PanelWindow {
+    // dock tylko na głównym ekranie (Screens.main: ustawienie albo ekran z fokusem przy starcie)
+    screen: Screens.main
     WlrLayershell.namespace: "tl-dock"
     // cała szerokość ekranu: warstwa nie zmienia szerokości w locie (dochodzące apki i powiększenie by się ucinały),
     // a i tak klika się tylko w belkę (maska), rozmycie jest tylko pod nieprzezroczystymi pikselami

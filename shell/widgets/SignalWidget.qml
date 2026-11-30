@@ -106,22 +106,30 @@ WidgetCard {
             }
             return v;
         }
-        // zegar: HH:MM na środku, dwukropek miga co sekundę, czerwona sekunda po obwodzie
-        const hh = clock.getHours(), mm = clock.getMinutes(), ss = clock.getSeconds();
-        const ds = [Math.floor(hh / 10), hh % 10, Math.floor(mm / 10), mm % 10];
+        // zegar: godzina na środku (24h albo 12h wg Settings.clock24h, jak pasek), dwukropek miga co sekundę,
+        // czerwona sekunda po obwodzie; w 12h pod godziną litera A/P z kropek
+        const h24 = Settings.clock24h;
+        const H = clock.getHours(), mm = clock.getMinutes(), ss = clock.getSeconds();
+        const hh = h24 ? H : (H % 12 || 12);
+        // -1 = pusta cyfra (12h bez zera wiodącego)
+        const ds = [h24 || hh >= 10 ? Math.floor(hh / 10) : -1, hh % 10, Math.floor(mm / 10), mm % 10];
         const xs = [c - 8, c - 4, c + 2, c + 6];
         const y0 = c - 2;
         if (j >= y0 && j < y0 + 5) {
             for (let d = 0; d < 4; d++) {
                 const x = i - xs[d];
-                if (x >= 0 && x < 3) return digits[ds[d]][(j - y0) * 3 + x] === "1" ? 1 : 0;
+                if (x >= 0 && x < 3) return ds[d] >= 0 && digits[ds[d]][(j - y0) * 3 + x] === "1" ? 1 : 0;
             }
             if (i === c && (j === y0 + 1 || j === y0 + 3)) return ss % 2 === 0 ? 1 : 0.15;
         }
         const a = ss / 60 * Math.PI * 2 - Math.PI / 2;
         if (Math.round(c + Math.cos(a) * (rMax - 1)) === i && Math.round(c + Math.sin(a) * (rMax - 1)) === j) return -1;
-        // poziom muzyki jako cienki łuk na dole tarczy
-        if (j === c + 6 && Math.abs(i - c) <= Math.round(MediaState.level * 6)) return 0.45;
+        if (!h24 && j >= c + 4 && j < c + 9 && Math.abs(i - c) <= 1) {
+            const L = H < 12 ? "010101111101101" : "110101110100100";
+            return L[(j - c - 4) * 3 + (i - c + 1)] === "1" ? 0.6 : 0;
+        }
+        // poziom muzyki jako cienki łuk na dole tarczy (w 12h niżej, pod literą A/P)
+        if (j === (h24 ? c + 6 : c + 10) && Math.abs(i - c) <= Math.round(MediaState.level * 6)) return 0.45;
         return 0;
     }
 
@@ -261,7 +269,7 @@ WidgetCard {
         Text {
             id: time
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            text: Qt.formatTime(clock.date, "HH:mm")
+            text: I18n.locale.toString(clock.date, Settings.clock24h ? "HH:mm" : "h:mm AP")
             color: Theme.textDim
             font.family: Theme.mono
             font.pixelSize: Theme.fontSizeSmall

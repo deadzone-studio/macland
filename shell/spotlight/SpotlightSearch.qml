@@ -149,7 +149,10 @@ Item {
             const v = calc
             out.push({ group: "calc", title: v, subtitle: query.trim().replace(/^=/, "") + " =",
                        icon: icon("accessories-calculator"), hint: I18n.t("Kopiuj", "Copy"),
-                       run: () => { Quickshell.clipboardText = v } })
+                       // wl-copy, nie Quickshell.clipboardText: schowek Waylanda wymaga fokusu, a okno Spotlight
+                       // zamyka się w tej samej chwili (W7: raz na kilka razy wynik się nie kopiował).
+                       // wl-copy działa przez data-control i sam trzyma schowek po zamknięciu okna.
+                       run: () => Quickshell.execDetached(["wl-copy", "--", v]) })
         }
         for (const e of apps) {
             const entry = e

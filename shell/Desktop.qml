@@ -10,6 +10,7 @@ import "widgets"
 
 PanelWindow {
     id: desk
+    screen: Screens.main                   // widgety tylko na głównym ekranie, jak dock
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "tl-widgets"
     // OnDemand: pole „Dodaj przypomnienie” i inne TextInput w widgetach dostają klawiaturę po kliknięciu

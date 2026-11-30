@@ -23,7 +23,8 @@ Singleton {
         clock24h: true, showSeconds: false,
         barShowWeather: true, barShowUser: true,
         widgetsVisible: true,
-        photoFolder: ""
+        photoFolder: "",
+        mainScreen: ""
     })
 
     // --- pola (aliasy na JsonAdapter, więc każda zmiana trafia do pliku) ---
@@ -43,6 +44,7 @@ Singleton {
     property alias barShowWeather: json.barShowWeather
     property alias barShowUser: json.barShowUser
     property alias widgetsVisible: json.widgetsVisible
+    property alias mainScreen: json.mainScreen             // główny ekran (dock, widgety): nazwa wyjścia; pusta = automatycznie
     property alias photoFolder: json.photoFolder           // widget Zdjęcia; pusta = $MACLAND_PHOTOS / ~/Obrazy / ~/Pictures
 
     // alfa wypełnienia szkła z mleczności: min. 0.02 (poniżej 0.01 hyprglass uznaje panel za pusty i rozmycie znika)
@@ -141,6 +143,7 @@ Singleton {
             property bool barShowUser: true
             property bool widgetsVisible: true
             property string photoFolder: ""
+            property string mainScreen: ""
         }
     }
 
@@ -156,5 +159,123 @@ Singleton {
         property bool retried: false
         command: ["mkdir", "-p", root.dir]
         onExited: file.writeAdapter()
+    }
+
+    // ===== Skróty klawiszowe =====
+    // Hyprland czyta <dir>/keybinds.lua (hypr/macland-binds.lua): tabela akcja -> "MOD + KLAWISZ", "" = wyłączony,
+    // brak akcji = domyślny. Tu trzymamy tylko nadpisania; po zapisie `hyprctl reload`.
+    readonly property string keybindsPath: dir + "/keybinds.lua"
+    readonly property string shortcutMod: (Quickshell.env("MACLAND_MOD") || "SUPER").toUpperCase()
+    readonly property var shortcutActions: ["spotlight", "launchpad", "settings", "notifications", "widgets",
+                                            "terminal", "close", "fullscreen", "float", "restart"]
+    readonly property var shortcutDefaults: ({
+        spotlight: shortcutMod + " + SPACE", launchpad: shortcutMod + " + L", settings: shortcutMod + " + COMMA",
+        notifications: shortcutMod + " + N", widgets: shortcutMod + " + W", terminal: shortcutMod + " + RETURN",
+        close: shortcutMod + " + Q", fullscreen: shortcutMod + " + F", float: shortcutMod + " + V",
+        restart: shortcutMod + " + SHIFT + R"
+    })
+    property var shortcutOverrides: ({})          // akcja -> klawisze (tylko zmienione)
+    property string shortcutError: ""             // ostatni błąd zapisu/przeładowania (do pokazania na stronie)
+
+    function shortcut(action) {
+        return shortcutOverrides[action] !== undefined ? shortcutOverrides[action] : (shortcutDefaults[action] || "")
+    }
+    function allShortcuts() {
+        const o = {}
+        for (const a of shortcutActions) o[a] = shortcut(a)
+        return o
+    }
+    // „ALT + shift +k” -> „ALT + SHIFT + K”; modyfikatory w stałej kolejności; null = niepoprawne
+    function normalizeKeys(keys) {
+        const parts = String(keys).toUpperCase().split("+").map(x => x.trim()).filter(x => x)
+        if (parts.length === 0) return ""
+        if (!parts.every(x => /^[A-Z0-9_]+$/.test(x))) return null
+        const order = ["SUPER", "CTRL", "ALT", "SHIFT"]
+        const mods = order.filter(m => parts.indexOf(m) >= 0)
+        const rest = parts.filter(x => order.indexOf(x) < 0)
+        if (rest.length !== 1) return null
+        return mods.concat(rest).join(" + ")
+    }
+    // akcja, która ma już te klawisze (inna niż podana), albo ""
+    function shortcutConflict(action, keys) {
+        if (!keys) return ""
+        for (const a of shortcutActions) if (a !== action && shortcut(a) === keys) return a
+        return ""
+    }
+    // keys: "" = wyłącz, "default" = domyślny; zwraca true, gdy zapisano
+    function setShortcut(action, keys) {
+        if (shortcutActions.indexOf(action) < 0) return false
+        const o = Object.assign({}, shortcutOverrides)
+        if (keys === "default") delete o[action]
+        else {
+            const k = normalizeKeys(keys)
+            if (k === null) return false
+            if (k === shortcutDefaults[action]) delete o[action]
+            else o[action] = k
+        }
+        shortcutOverrides = o
+        writeKeybinds()
+        return true
+    }
+    // zamiana: akcja dostaje klawisze, a ta, która je miała, dostaje stare klawisze akcji
+    function swapShortcut(action, keys) {
+        const other = shortcutConflict(action, keys)
+        const old = shortcut(action)
+        const o = Object.assign({}, shortcutOverrides)
+        o[action] = keys
+        if (other) o[other] = old
+        for (const a of [action, other]) if (a && o[a] === shortcutDefaults[a]) delete o[a]
+        shortcutOverrides = o
+        writeKeybinds()
+    }
+    function resetShortcuts() { shortcutOverrides = ({}); writeKeybinds() }
+
+    function writeKeybinds() {
+        let t = "-- Zapisane przez Ustawienia MacLand (Skróty klawiszowe). Pusty string = skrót wyłączony.\n"
+              + "-- Brakująca akcja = skrót domyślny z hypr/macland-binds.lua.\nreturn {\n"
+        for (const a of shortcutActions) {
+            const k = shortcutOverrides[a]
+            if (k === undefined || !/^[A-Z0-9_+ ]*$/.test(k)) continue     // tylko znane akcje i bezpieczne znaki
+            t += "    " + a + " = \"" + k + "\",\n"
+        }
+        t += "}\n"
+        root.shortcutError = ""
+        kbMkdir.text = t
+        kbMkdir.running = true
+    }
+    function parseKeybinds(text) {
+        const o = {}
+        const re = /^\s*([a-z_]+)\s*=\s*"([A-Z0-9_+ ]*)"/
+        for (const l of text.split("\n")) {
+            const m = re.exec(l)
+            if (m && shortcutActions.indexOf(m[1]) >= 0) o[m[1]] = m[2]
+        }
+        return o
+    }
+
+    FileView {
+        id: kbFile
+        path: root.keybindsPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.shortcutOverrides = root.parseKeybinds(text())
+        onLoadFailed: root.shortcutOverrides = ({})
+        onSaved: reloadHypr.running = true
+        onSaveFailed: err => root.shortcutError = I18n.t("Nie udało się zapisać ", "Could not save ") + root.keybindsPath
+    }
+    Process {
+        id: kbMkdir
+        property string text
+        command: ["mkdir", "-p", root.dir]
+        onExited: kbFile.setText(text)
+    }
+    Process {
+        id: reloadHypr
+        command: ["hyprctl", "reload"]
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() !== "" && text.trim() !== "ok") root.shortcutError = "hyprctl reload: " + text.trim()
+        }
+        onExited: code => { if (code !== 0) root.shortcutError = "hyprctl reload: " + code }
     }
 }

@@ -2,7 +2,13 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
+// Tapeta na każdym ekranie.
+Scope {
+Variants {
+model: Quickshell.screens
 PanelWindow {
+    required property var modelData
+    screen: modelData
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "tl-wallpaper"
     exclusionMode: ExclusionMode.Ignore
@@ -15,4 +21,6 @@ PanelWindow {
         asynchronous: true
         cache: false
     }
+}
+}
 }

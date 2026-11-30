@@ -39,6 +39,16 @@ WidgetCard {
         save();
     }
 
+    function startAdding() { input.visible = true; input.forceActiveFocus() }
+
+    // do testów (wtype): reminders focus → pole dodawania bierze klawiaturę; reminders add "tekst" → dodaje od razu
+    IpcHandler {
+        target: "reminders"
+        function focus(): string { root.startAdding(); return input.activeFocus ? "focus" : "no focus" }
+        function add(text: string): string { root.add(text); return root.open.length + "" }
+        function list(): string { return root.open.map(r => r.text).join("\n") }
+    }
+
     Process { id: mkdir; running: true; command: ["mkdir", "-p", root.path.substring(0, root.path.lastIndexOf("/"))] }
 
     FileView {
@@ -66,14 +76,18 @@ WidgetCard {
         }
     }
 
+    readonly property int rowH: 22
+    readonly property int hidden: Math.max(0, open.length - listArea.fit)
+
     Column {
         anchors.fill: parent
-        spacing: 6
+        spacing: 4
 
         // nagłówek: nazwa i liczba otwartych
         Item {
+            id: head
             width: parent.width
-            height: 30
+            height: 26
             Text {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 text: I18n.t("Przypomnienia", "Reminders")
@@ -90,22 +104,27 @@ WidgetCard {
         }
 
 
-        // lista
-        ListView {
-            id: list
+        // lista: tylko pełne wiersze, które się mieszczą; reszta jako „+N więcej” obok dodawania (jak w macOS)
+        Item {
+            id: listArea
             visible: root.error === ""
             width: parent.width
-            height: parent.height - 30 - 6 - addRow.height - 6
+            height: parent.height - head.height - addRow.height - 2 * parent.spacing
             clip: true
-            interactive: contentHeight > height
-            spacing: 2
-            model: root.open
-            delegate: ReminderRow {
-                required property var modelData
-                width: list.width
-                reminder: modelData
-                onCompleted: root.setDone(modelData.id, true)
-                onRemoved: root.remove(modelData.id)
+            readonly property int fit: Math.max(1, Math.floor(height / root.rowH))
+            Column {
+                width: parent.width
+                Repeater {
+                    model: root.open.slice(0, listArea.fit)
+                    ReminderRow {
+                        required property var modelData
+                        width: listArea.width
+                        height: root.rowH
+                        reminder: modelData
+                        onCompleted: root.setDone(modelData.id, true)
+                        onRemoved: root.remove(modelData.id)
+                    }
+                }
             }
 
             // pusto: konkret zamiast pustej plamy
@@ -123,7 +142,15 @@ WidgetCard {
             id: addRow
             visible: root.error === ""
             width: parent.width
-            height: 24
+            height: root.rowH
+
+            Text {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                visible: root.hidden > 0 && !input.visible
+                text: "+" + root.hidden + " " + I18n.t("więcej", "more")
+                color: Theme.textDim
+                font { family: Theme.mono; pixelSize: Theme.fontSizeSmall }
+            }
 
             Row {
                 visible: !input.visible
@@ -148,7 +175,7 @@ WidgetCard {
                 visible: !input.visible
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { input.visible = true; input.forceActiveFocus() }
+                onClicked: root.startAdding()
             }
 
             Rectangle {
@@ -179,6 +206,12 @@ WidgetCard {
                 Keys.onEnterPressed: { root.add(text); text = ""; visible = false }
                 Keys.onEscapePressed: { text = ""; visible = false }
                 onActiveFocusChanged: if (!activeFocus && text === "") visible = false
+                // okno pulpitu ma klawiaturę OnDemand (dopiero po kliknięciu); na czas pisania prosimy o nią wprost,
+                // jeśli Desktop.qml ma `keyboardWanted` (inaczej działa samo kliknięcie w pole)
+                onVisibleChanged: {
+                    const w = QsWindow.window;
+                    if (w && w.keyboardWanted !== undefined) w.keyboardWanted = visible;
+                }
             }
         }
     }

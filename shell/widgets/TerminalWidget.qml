@@ -46,6 +46,7 @@ WidgetCard {
             const ctx = getContext("2d");
             ctx.reset();
             const r = dot / 2, o = step / 2;
+            if (!(r > 0)) return;
             for (let y = 0; y < rows.length; y++) {
                 const row = rows[y];
                 for (let x = 0; x < row.length; x++) {
@@ -89,6 +90,14 @@ WidgetCard {
         return out;
     }
 
+    // zegar 24h albo 12h z AM/PM, jak pasek (Settings.clock24h)
+    readonly property bool h24: Settings.clock24h !== false
+    readonly property string ampm: h24 ? "" : I18n.locale.toString(clock.date, "AP")
+    // Qt liczy „h” jako 1–12 tylko, gdy w tym samym formacie jest „AP”
+    function clockText(withSec) {
+        const f = (h24 ? "HH:mm" : "h:mm") + (withSec ? ":ss" : "");
+        return h24 ? I18n.locale.toString(clock.date, f) : I18n.locale.toString(clock.date, f + " AP").split(" ")[0];
+    }
     SystemClock { id: clock; precision: root.large ? SystemClock.Seconds : SystemClock.Minutes }
 
     // ---------- dane systemu ----------
@@ -236,13 +245,26 @@ WidgetCard {
                     step: root.large ? 12 : 8
                     dot: root.large ? 8 : 5.5
                 }
-                // medium: zegar pod logo
-                DotGrid {
+                // medium: zegar pod logo; w 12h AM/PM tekstem obok (mniejszy krok, żeby się zmieściło)
+                Row {
                     visible: !root.large
-                    rows: root.textRows(I18n.locale.toString(clock.date, "HH:mm"))
-                    step: 4.2
-                    dot: 3.4
-                    ghost: false
+                    spacing: 3
+                    DotGrid {
+                        id: smallClock
+                        rows: root.textRows(root.clockText(false))
+                        step: root.h24 ? 4.2 : 3.8
+                        dot: root.h24 ? 3.4 : 3.1
+                        ghost: false
+                    }
+                    Text {
+                        visible: !root.h24
+                        anchors.bottom: smallClock.bottom
+                        anchors.bottomMargin: -2
+                        text: root.ampm
+                        color: Theme.textDim
+                        font.family: Theme.mono
+                        font.pixelSize: root.fs - 2
+                    }
                 }
             }
 
@@ -299,10 +321,23 @@ WidgetCard {
                 visible: root.large
                 anchors { left: parent.left; bottom: parent.bottom }
                 spacing: 14
-                DotGrid {
-                    rows: root.textRows(I18n.locale.toString(clock.date, "HH:mm:ss"))
-                    step: 10.5
-                    dot: 7
+                Row {
+                    spacing: 6
+                    DotGrid {
+                        id: bigClock
+                        rows: root.textRows(root.clockText(true))
+                        step: root.h24 ? 10.5 : 9.5
+                        dot: root.h24 ? 7 : 6.4
+                    }
+                    Text {
+                        visible: !root.h24
+                        anchors.bottom: bigClock.bottom
+                        anchors.bottomMargin: -3
+                        text: root.ampm
+                        color: Theme.textDim
+                        font.family: Theme.mono
+                        font.pixelSize: Theme.fontSize
+                    }
                 }
                 Row {
                     spacing: 3
@@ -351,6 +386,7 @@ WidgetCard {
                     const ctx = getContext("2d");
                     ctx.reset();
                     const b = MediaState.bands, s = step, sy = stepY, r = Math.min(s, sy) * 0.34;
+                    if (!(r > 0) || !isFinite(r)) return;   // płótno bez wymiarów (np. w trakcie zmiany rozmiaru)
                     let peak = -1, pv = 0.05;
                     for (let i = 0; i < cols; i++) if ((b[i] || 0) > pv) { pv = b[i]; peak = i; }
                     for (let x = 0; x < cols; x++) {
@@ -444,6 +480,7 @@ WidgetCard {
                 const ctx = getContext("2d");
                 ctx.reset();
                 const s = step, r = s * 0.34, ox = (width - cols * s) / 2;
+                if (!(width > 0) || !(height > 0)) return;
                 for (let y = 0; y < rowsN; y++) for (let x = 0; x < cols; x++) {
                     const on = cells[y * cols + x] === 1;
                     ctx.fillStyle = on ? Theme.text : root.off;

@@ -16,6 +16,7 @@ PanelWindow {
     signal dismiss()
 
     visible: open
+    screen: barWindow ? barWindow.screen : null   // menu na tym ekranie, na którego pasku kliknięto
     WlrLayershell.namespace: "tl-popup"
     WlrLayershell.layer: WlrLayer.Top
     // Otwarte menu bierze klawiaturę (Esc, strzałki, Enter) niezależnie od tego, czy otworzyła je mysz, czy IPC.

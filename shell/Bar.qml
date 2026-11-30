@@ -1,10 +1,35 @@
 // Pasek górny jak menu bar MacBooka (liquid glass). Okno + trzy strefy; strefy w bar/.
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "bar"
 
+// Pasek na KAŻDYM ekranie (jak macOS). `primary` = pasek głównego ekranu (Screens.main): tylko tam działają
+// IpcHandlery stref, żeby kilka pasków nie rejestrowało tego samego celu (barleft: jeden handler niżej).
+Scope {
+    id: barScope
+    // jeden handler na shell, woła BarLeft paska głównego ekranu (albo pierwszego, gdy głównego brak)
+    function primaryLeft() {
+        const bars = bars_.instances
+        const b = bars.find(w => w.primary) || bars[0]
+        return b ? b.leftZone : null
+    }
+    IpcHandler {
+        target: "barleft"
+        function open(key: string): string { const l = barScope.primaryLeft(); return l ? l.ipcOpen(key) : "brak paska" }
+        function close(): string { const l = barScope.primaryLeft(); return l ? l.ipcClose() : "brak paska" }
+        function state(): string { const l = barScope.primaryLeft(); return l ? l.stateText() : "brak paska" }
+        function pick(i: int): string { const l = barScope.primaryLeft(); return l ? l.ipcPick(i) : "brak paska" }
+    }
+Variants {
+id: bars_
+model: Quickshell.screens
 PanelWindow {
+    required property var modelData
+    screen: modelData
+    readonly property bool primary: Screens.isMain(modelData)
+    readonly property Item leftZone: left
     WlrLayershell.namespace: "tl-bar"
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
@@ -19,4 +44,6 @@ PanelWindow {
         maxWidth: Math.max(0, 2 * Math.min(parent.width / 2 - (left.x + left.width), right.x - parent.width / 2) - 24)
     }
     BarRight  { id: right; anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 10 } }
+}
+}
 }

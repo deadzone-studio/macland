@@ -1,5 +1,5 @@
 // Okno „Ustawienia” MacLand (jak Ustawienia systemowe w macOS): sekcje po lewej, treść po prawej.
-// Otwieranie: qs ipc ... call settings open [appearance|bar|dock|widgets|weather|language|about]
+// Otwieranie: qs ipc ... call settings open [appearance|bar|dock|widgets|shortcuts|weather|language|about]
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -16,12 +16,13 @@ Scope {
         { id: "dock", icon: "dock", pl: "Dock", en: "Dock" },
         { id: "widgets", icon: "widgets", pl: "Widgety", en: "Widgets" },
         { id: "weather", icon: "weather", pl: "Pogoda", en: "Weather" },
+        { id: "shortcuts", icon: "keyboard", pl: "Skróty", en: "Keyboard Shortcuts" },
         { id: "language", icon: "language", pl: "Język i region", en: "Language & Region" },
         { id: "about", icon: "about", pl: "O tym komputerze", en: "About" }
     ]
     readonly property var pages: ({
         appearance: "settings/PageAppearance.qml", bar: "settings/PageBar.qml", dock: "settings/PageDock.qml",
-        widgets: "settings/PageWidgets.qml", weather: "settings/PageWeather.qml", language: "settings/PageLanguage.qml",
+        widgets: "settings/PageWidgets.qml", shortcuts: "settings/PageShortcuts.qml", weather: "settings/PageWeather.qml", language: "settings/PageLanguage.qml",
         about: "settings/PageAbout.qml"
     })
 
@@ -37,6 +38,15 @@ Scope {
         function set(key: string, value: string): string {
             return Settings.set(key, value) ? JSON.stringify(Settings.get(key)) : "unknown key or bad value: " + key
         }
+        // skróty: klawisze "ALT + K", "" = wyłącz, "default" = domyślny
+        function shortcut(action: string, keys: string): string {
+            const k = keys === "" || keys === "default" ? keys : Settings.normalizeKeys(keys)
+            const other = k ? Settings.shortcutConflict(action, k) : ""
+            if (other) return "conflict: " + k + " is used by " + other
+            return Settings.setShortcut(action, keys) ? Settings.shortcut(action) : "unknown action or bad keys: " + action
+        }
+        function resetShortcuts(): string { Settings.resetShortcuts(); return JSON.stringify(Settings.allShortcuts()) }
+        function shortcuts(): string { return JSON.stringify(Settings.allShortcuts()) }
         function get(key: string): string {
             if (!key) {
                 const o = {}

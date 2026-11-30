@@ -59,7 +59,8 @@ WidgetCard {
             }
 
             Column {
-                anchors { left: cover.right; leftMargin: 12; right: controls.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                // bez odtwarzacza przyciski znikają, a tekst dostaje całą szerokość
+                anchors { left: cover.right; leftMargin: 12; right: root.hasPlayer ? controls.left : parent.right; rightMargin: root.hasPlayer ? 8 : 0; verticalCenter: parent.verticalCenter }
                 spacing: 2
                 Text {
                     width: parent.width
@@ -82,6 +83,8 @@ WidgetCard {
                 Text {
                     width: parent.width
                     elide: Text.ElideRight
+                    wrapMode: root.hasPlayer ? Text.NoWrap : Text.Wrap
+                    maximumLineCount: root.hasPlayer ? 1 : 2
                     text: root.hasPlayer ? root.player.trackArtist
                                          : I18n.t("Włącz coś w odtwarzaczu", "Play something in any player")
                     color: Theme.textDim
@@ -92,6 +95,7 @@ WidgetCard {
 
             Row {
                 id: controls
+                visible: root.hasPlayer
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 4
                 Repeater {
@@ -136,7 +140,7 @@ WidgetCard {
         // --- fala: dwie linie, amplituda z pasm audio ---
         Canvas {
             id: wave
-            anchors { left: parent.left; right: parent.right; top: top.bottom; topMargin: 6; bottom: progress.top; bottomMargin: 6 }
+            anchors { left: parent.left; right: parent.right; top: top.bottom; topMargin: 6; bottom: progress.visible ? progress.top : parent.bottom; bottomMargin: progress.visible ? 6 : 0 }
             renderStrategy: Canvas.Cooperative
             property real phase: 0
             readonly property bool moving: root.visible && (MediaState.playing || MediaState.level > 0.01)
@@ -191,7 +195,9 @@ WidgetCard {
             readonly property real len: known ? root.player.length : 0
             readonly property real pos: seekMa.pressed ? seekMa.dragPos : (MediaState.canReadPos && root.player ? root.player.position : 0)
             readonly property real frac: len > 0 ? Math.max(0, Math.min(1, pos / len)) : 0
-            opacity: known ? 1 : 0.35
+            // bez odtwarzacza pasek znika (fala zajmuje miejsce); bez długości utworu: „-:--” przygaszone
+            visible: root.hasPlayer
+            opacity: known ? 1 : 0.6
 
             Text {
                 id: tPos

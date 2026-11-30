@@ -210,26 +210,24 @@ Row {
         return k + ": " + menu.entries.filter(e => !e.sep).map(e => e.label).join(" | ")
             + " [wybrane: " + (cur ? cur.label : "-") + "]"
     }
-    IpcHandler {
-        target: "barleft"
-        function open(key: string): string {
-            const t = root.titleFor(key)
-            if (!t) return "nieznane menu: " + key + " (F, app, Plik/File, Edycja/Edit, Widok/View, Idź/Go, Okno/Window)"
-            if (!t.open) t.clicked()
-            return root.stateText()
-        }
-        function close(): string { if (menu.open) menu.dismiss(); return root.stateText() }
-        function state(): string { return root.stateText() }
-        // n-ta pozycja otwartego menu (od 0, bez separatorów, jak w state()) — jak strzałki + Enter
-        function pick(i: int): string {
-            if (!menu.open) return "menu zamkniete"
-            const e = menu.entries.filter(e => !e.sep)[i]
-            if (!e) return "brak pozycji " + i
-            if (e.enabled === false) return "wylaczone: " + e.label
-            const label = e.label
-            menu.pick(i)
-            return "wybrano: " + label
-        }
+    // sterowanie testowe (qs ipc ... call barleft ...): IpcHandler jest raz w Bar.qml i woła te funkcje
+    // na pasku głównego ekranu — przy kilku ekranach każdy pasek ma swoje BarLeft.
+    function ipcOpen(key) {
+        const t = root.titleFor(key)
+        if (!t) return "nieznane menu: " + key + " (F, app, Plik/File, Edycja/Edit, Widok/View, Idź/Go, Okno/Window)"
+        if (!t.open) t.clicked()
+        return root.stateText()
+    }
+    function ipcClose() { if (menu.open) menu.dismiss(); return root.stateText() }
+    // n-ta pozycja otwartego menu (od 0, bez separatorów, jak w state()) — jak strzałki + Enter
+    function ipcPick(i) {
+        if (!menu.open) return "menu zamkniete"
+        const e = menu.entries.filter(e => !e.sep)[i]
+        if (!e) return "brak pozycji " + i
+        if (e.enabled === false) return "wylaczone: " + e.label
+        const label = e.label
+        menu.pick(i)
+        return "wybrano: " + label
     }
 
     Repeater {
