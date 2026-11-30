@@ -16,6 +16,8 @@ Singleton {
     // tekst
     readonly property color text: "#ffffff"
     readonly property color textDim: Qt.rgba(1, 1, 1, 0.62)
+    readonly property color textFaint: Qt.rgba(1, 1, 1, 0.30)   // przygaszone (dni spoza miesiąca, nieaktywne)
+    readonly property color textOnLight: "#000000"            // tekst na białym (dziś w kalendarzu)
     readonly property color accent: "#ff3b30"        // jedyny akcent: czerwona kropka (logo F., nagrywanie)
     readonly property color dot: "#ff9f0a"           // pomarańczowa kropka w pasku
 
@@ -25,6 +27,7 @@ Singleton {
     readonly property int fontSize: 13      // tekst paska
     readonly property int fontSizeSmall: 11
     readonly property int fontSizeLarge: 17 // tytuły w popupach
+    readonly property int fontSizeDisplay: 36 // duże liczby w widgetach (temperatura, godzina)
 
     // wymiary
     readonly property int barHeight: 32

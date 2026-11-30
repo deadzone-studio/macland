@@ -48,13 +48,22 @@ PanelWindow {
 
     onOpenChanged: {
         current = -1
-        if (open) { body.opacity = 0; body.y = -4; appear.restart(); keys.forceActiveFocus(); armGrab.restart() }
+        if (open) { body.opacity = 0; body.y = -4; appear.restart(); armGrab.restart() }
         else { armGrab.stop(); grab.active = false }
     }
     onEntriesChanged: current = -1
 
     // Grab włączony od razu po pokazaniu zrywa się (okno jeszcze nie zmapowane), więc czekamy chwilę.
-    Timer { id: armGrab; interval: 60; onTriggered: grab.active = win.open }
+    // Fokus i grab dopiero po zmapowaniu okna: wcześniej Hyprland zrywa grab, a fokus klawiatury trafia w próżnię.
+    Timer { id: armGrab; interval: 60; onTriggered: { grab.active = win.open; win.focusKeys() } }
+    onVisibleChanged: if (visible) Qt.callLater(focusKeys)
+    function focusKeys() { if (win.open) { win.requestActivate && win.requestActivate(); keys.forceActiveFocus() } }
+    // wybór n-tej pozycji (bez separatorów), ta sama droga co Enter
+    function pick(n) {
+        let k = -1
+        for (let i = 0; i < entries.length; i++) if (!entries[i].sep && ++k === n) { current = i; trigger(i); return true }
+        return false
+    }
     HyprlandFocusGrab {
         id: grab
         windows: win.barWindow ? [win, win.barWindow] : [win]

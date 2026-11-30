@@ -195,6 +195,16 @@ Row {
         }
         function close(): string { if (menu.open) menu.dismiss(); return root.stateText() }
         function state(): string { return root.stateText() }
+        // n-ta pozycja otwartego menu (od 0, bez separatorów, jak w state()) — jak strzałki + Enter
+        function pick(i: int): string {
+            if (!menu.open) return "menu zamkniete"
+            const e = menu.entries.filter(e => !e.sep)[i]
+            if (!e) return "brak pozycji " + i
+            if (e.enabled === false) return "wylaczone: " + e.label
+            const label = e.label
+            menu.pick(i)
+            return "wybrano: " + label
+        }
     }
 
     Repeater {

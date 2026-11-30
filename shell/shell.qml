@@ -8,6 +8,7 @@ ShellRoot {
     Wallpaper {}
     Bar {}
     Dock {}
+    Desktop {}
 
     // bez dymka „Config reloaded” przy każdym zapisie pliku
     Connections {
