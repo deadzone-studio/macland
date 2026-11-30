@@ -59,10 +59,13 @@ Row {
         mods.forEach(m => args.push("-m", m))
         Quickshell.execDetached(["sh", "-c", "sleep 0.15; exec \"$@\"", "sh"].concat(args))
     }
-    // okno Ustawień MacLand siedzi w shell.qml bez id, więc przez jego IPC (ten sam shell, ta sama sesja Wayland)
+    // okno Ustawień MacLand siedzi w shell.qml bez id, więc przez jego IPC. Celujemy w TEN quickshell po PID
+    // ($PPID procesu z Process to my), a nie po ścieżce — przy kilku labach ścieżka trafiałaby w cudzy shell.
     function settings(section) {
-        Quickshell.execDetached(["qs", "ipc", "-p", Quickshell.shellDir, "call", "settings", "open", section])
+        settingsProc.command = ["sh", "-c", "exec qs ipc --pid $PPID call settings open \"$1\"", "sh", section]
+        settingsProc.running = true
     }
+    Process { id: settingsProc }
     function copyKeys(k) { return root.terminal ? ["ctrl", "shift", k] : ["ctrl", k] }
     function copyHint(k) { return root.terminal ? "Ctrl+Shift+" + k.toUpperCase() : "Ctrl+" + k.toUpperCase() }
 
