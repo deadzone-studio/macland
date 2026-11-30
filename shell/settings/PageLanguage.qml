@@ -16,8 +16,8 @@ SPage {
             label: I18n.t("Język interfejsu", "Interface language")
             SSegmented {
                 options: [{ value: "pl", label: "Polski" }, { value: "en", label: "English" }]
-                current: Settings.lang
-                onPicked: v => Settings.lang = v
+                current: I18n.lang      // bieżący (qs ipc … macland lang zmienia go bez zapisu)
+                onPicked: v => { Settings.lang = v; I18n.lang = v }
             }
         }
     }
@@ -30,7 +30,7 @@ SPage {
         }
         SRow {
             label: I18n.t("Pasek menu", "Menu bar")
-            SText { mono: true; text: I18n.locale.toString(page.now, "ddd d MMM " + (Settings.clock24h ? "HH:mm" : "h:mm AP")) }
+            SText { mono: true; text: I18n.locale.toString(page.now, (I18n.lang === "en" ? "ddd MMM d " : "ddd d MMM ") + (Settings.clock24h ? "HH:mm" : "h:mm AP")) }
         }
         SRow {
             label: I18n.t("Liczby", "Numbers")

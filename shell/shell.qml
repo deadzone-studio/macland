@@ -10,6 +10,7 @@ ShellRoot {
     Dock {}
     Desktop {}
     Launchpad {}
+    Notifications {}
 
     // bez dymka „Config reloaded” przy każdym zapisie pliku
     Connections {

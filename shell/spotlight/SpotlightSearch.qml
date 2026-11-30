@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 import ".."
+import "../dock"
 
 Item {
     id: root
@@ -51,19 +52,10 @@ Item {
         return i === q.length && gaps <= q.length ? 35 - gaps * 3 : 0
     }
 
-    // --- uruchamianie (jak dock: w labie własny D-Bus, żeby nie otwierać okien w sesji usera) ---
+    // --- uruchamianie: wspólne z dockiem i Launchpadem (dock/AppLaunch; w labie własny D-Bus) ---
     function launch(entry) {
         remember(entry.id)
-        if (!Quickshell.env("THEME_LAB")) { entry.execute(); return }
-        const cmd = entry.command.filter(a => !/^%[a-zA-Z]$/.test(a))
-        if (cmd.length === 0) return
-        const isFirefox = entry.id === "firefox" || cmd[0].split("/").pop() === "firefox"
-        if (isFirefox) for (let i = cmd.length - 1; i > 0; i--) {
-            if (cmd[i] === "--marionette") cmd.splice(i, 1)
-            else if (cmd[i] === "--remote-debugging-port") cmd.splice(i, i + 1 < cmd.length ? 2 : 1)
-        }
-        const script = isFirefox ? "p=$(mktemp -d /tmp/tl-firefox.XXXXXX); exec \"$@\" --no-remote --profile \"$p\"" : "exec \"$@\""
-        Quickshell.execDetached(["dbus-run-session", "--", "sh", "-c", script, "sh"].concat(cmd))
+        AppLaunch.launch(entry)
     }
     function openPath(p) {
         if (Quickshell.env("THEME_LAB")) Quickshell.execDetached(["dbus-run-session", "--", "xdg-open", p])

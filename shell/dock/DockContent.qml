@@ -167,7 +167,7 @@ Item {
                 host: dock
                 baseCenter: dock.baseCenter(index)
                 iconName: modelData.launchpad ? "" : modelData.entry.icon
-                iconSource: modelData.launchpad ? Qt.resolvedUrl("launchpad.svg") : ""
+                iconSource: modelData.launchpad ? Qt.resolvedUrl("../assets/icons/launchpad.svg") : ""
                 label: modelData.launchpad ? "Launchpad" : modelData.entry.name
                 running: dock.windowsOf(modelData.classes).length > 0
                 focused: dock.isFocused(modelData.classes)

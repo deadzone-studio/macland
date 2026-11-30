@@ -10,7 +10,7 @@ SPage {
     property date now: new Date()
     Timer { interval: 1000; running: page.visible; repeat: true; triggeredOnStart: true; onTriggered: page.now = new Date() }
     // ten sam format, którego ma użyć RightClock po podpięciu
-    readonly property string clockFormat: "ddd d MMM  " + (Settings.clock24h ? "HH:mm" : "h:mm") + (Settings.showSeconds ? ":ss" : "") + (Settings.clock24h ? "" : " AP")
+    readonly property string clockFormat: (I18n.lang === "en" ? "ddd MMM d  " : "ddd d MMM  ") + (Settings.clock24h ? "HH:mm" : "h:mm") + (Settings.showSeconds ? ":ss" : "") + (Settings.clock24h ? "" : " AP")
 
     SGroup {
         title: I18n.t("Zegar", "Clock")
