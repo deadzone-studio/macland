@@ -20,6 +20,8 @@ Item {
     readonly property real homeX: originX + entry.x * (Registry.cell + Registry.gap)
     readonly property real homeY: originY + entry.y * (Registry.cell + Registry.gap)
 
+    readonly property bool available: Registry.available(entry.id)
+    visible: available
     width: Registry.width(entry.size)
     height: Registry.height(entry.size)
     x: homeX
@@ -51,7 +53,8 @@ Item {
         Loader {
             id: loader
             anchors.fill: parent
-            source: Registry.fileUrl(root.entry.id)
+            active: root.available
+            source: root.available ? Registry.fileUrl(root.entry.id) : ""
             onLoaded: {
                 item.size = Qt.binding(() => root.entry.size)
                 if (item.editing !== undefined) item.editing = Qt.binding(() => root.editing)
@@ -60,7 +63,7 @@ Item {
 
         // plik widgetu jeszcze nie istnieje albo ma błąd: karta z komunikatem zamiast dziury
         WidgetCard {
-            visible: loader.status === Loader.Error || (loader.status === Loader.Null && root.entry.id !== "")
+            visible: root.available && loader.status === Loader.Error   // plik jest, ale ma błąd
             size: root.entry.size
             title: Registry.byId(root.entry.id) ? Registry.byId(root.entry.id).name : root.entry.id
             status: "error"

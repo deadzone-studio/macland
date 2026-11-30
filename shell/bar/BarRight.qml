@@ -1,4 +1,4 @@
-// Prawa strona paska jak w menu barze Maca. Od lewej: lupa, tray za „^”, kropka nagrywania,
+// Prawa strona paska jak w menu barze Maca. Od lewej: lupa (Spotlight), tray za „^”, kropka nagrywania,
 // centrum sterowania, pogoda, układ klawiatury, awatar + nick, data i godzina.
 import Quickshell
 import Quickshell.Io
@@ -33,9 +33,12 @@ Row {
         }
     }
 
-    // lupa: na razie tylko hover
+    // lupa: Spotlight
+    Spotlight { id: spotlight }
     RightButton {
         anchors.verticalCenter: parent.verticalCenter
+        active: spotlight.open
+        onClicked: spotlight.toggle()
         RightIcon { anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15 }
     }
 

@@ -34,8 +34,11 @@ PanelWindow {
         const e = entries[i]
         if (!e || e.sep || e.enabled === false) return
         win.dismiss()
-        if (e.run) e.run()
+        // akcja po zamknięciu menu, gdy klawiatura i aktywne okno wróciły do apki (dispatch działa na aktywnym oknie)
+        if (e.run) { pending = e.run; runLater.restart() }
     }
+    property var pending: null
+    Timer { id: runLater; interval: Theme.anim; onTriggered: { const f = win.pending; win.pending = null; if (f) f() } }
     function step(d) {
         if (entries.length === 0) return
         let i = current
@@ -66,7 +69,8 @@ PanelWindow {
     }
     HyprlandFocusGrab {
         id: grab
-        windows: win.barWindow ? [win, win.barWindow] : [win]
+        // kolejność ważna: Hyprland daje klawiaturę OSTATNIEMU oknu z listy, a ma ją mieć menu, nie pasek
+        windows: win.barWindow ? [win.barWindow, win] : [win]
         onCleared: if (win.open) win.dismiss()
     }
 

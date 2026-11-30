@@ -45,6 +45,9 @@ Singleton {
     property alias widgetsVisible: json.widgetsVisible
     property alias photoFolder: json.photoFolder           // widget Zdjęcia; pusta = $MACLAND_PHOTOS / ~/Obrazy / ~/Pictures
 
+    // alfa wypełnienia szkła z mleczności: min. 0.02 (poniżej 0.01 hyprglass uznaje panel za pusty i rozmycie znika)
+    readonly property real glassAlpha: 0.02 + 0.28 * glassTint
+
     // gotowe źródło dla Image (tapeta)
     readonly property url wallpaperSource: wallpaper ? ("file://" + wallpaper) : Qt.resolvedUrl("assets/wallpaper.jpg")
     property bool ready: false   // plik wczytany (albo stwierdzono jego brak)
@@ -93,15 +96,27 @@ Singleton {
         id: file
         path: root.path
         watchChanges: true
-        onFileChanged: reload()
-        // zapis zaraz po zmianie pola (adapter zbiera kilka zmian w jedną)
-        onAdapterUpdated: writeAdapter()
-        onLoaded: { root.ready = true; I18n.lang = json.lang }
+        printErrors: false          // brak pliku przy pierwszym starcie to normalny stan, nie błąd w logu
+        // zmiana z zewnątrz (druga instancja, ręczna edycja). Własny zapis też budzi watcher: wtedy nie czytamy,
+        // inaczej stary plik nadpisałby pola ustawione chwilę po sobie (np. miasto + lat + lon).
+        onFileChanged: if (!saveTimer.running && Date.now() - saveTimer.lastSave > 500) reload()
+        // zapis po zmianie pola: kilka zmian naraz idzie jednym zapisem
+        onAdapterUpdated: saveTimer.restart()
+        // język z pliku tylko przy pierwszym wczytaniu; potem zmiany lang przychodzą przez onLangChanged
+        onLoaded: { if (!root.ready) I18n.lang = json.lang; root.ready = true }
         onLoadFailed: err => {
             // brak pliku: tworzymy katalog i zapisujemy domyślne
             root.ready = true
             if (err === FileViewError.FileNotFound) mkdir.running = true
+            else console.warn("Settings: nie można odczytać", root.path, err)
         }
+        // zapis nie wyszedł (np. ktoś usunął katalog): tworzymy katalog i próbujemy raz jeszcze
+        onSaveFailed: err => {
+            if (mkdir.retried) { console.warn("Settings: zapis nieudany", root.path, err); return }
+            mkdir.retried = true
+            mkdir.running = true
+        }
+        onSaved: { mkdir.retried = false; saveTimer.lastSave = Date.now() }
 
         JsonAdapter {
             id: json
@@ -125,8 +140,16 @@ Singleton {
         }
     }
 
+    Timer {
+        id: saveTimer
+        property real lastSave: 0
+        interval: 60
+        onTriggered: { lastSave = Date.now(); file.writeAdapter() }
+    }
+
     Process {
         id: mkdir
+        property bool retried: false
         command: ["mkdir", "-p", root.dir]
         onExited: file.writeAdapter()
     }

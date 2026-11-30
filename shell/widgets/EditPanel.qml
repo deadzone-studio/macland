@@ -11,7 +11,7 @@ Item {
     signal resizeRequested(string id, string size)
     signal doneRequested()
 
-    readonly property var available: Registry.widgets.filter(w => !placed.includes(w.id))
+    readonly property var available: Registry.widgets.filter(w => Registry.available(w.id) && !placed.includes(w.id))
     readonly property var selected: Registry.byId(selectedId)
 
     implicitWidth: Math.min(row.implicitWidth + 24, parent ? parent.width - 32 : 900)

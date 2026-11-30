@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import ".."
+import "../launchpad"
 
 Item {
     id: dock
@@ -15,6 +16,7 @@ Item {
         { ids: ["firefox"], classes: ["firefox"] },
         { ids: ["kitty"], classes: ["kitty"] },
         { ids: ["org.kde.dolphin", "org.gnome.Nautilus"], classes: ["org.kde.dolphin", "org.gnome.nautilus"] },
+        { launchpad: true },  // Launchpad zaraz po plikach, jak w macOS po Finderze
         { ids: ["discord", "vesktop"], classes: ["discord", "vesktop"] },
         { ids: ["spotify", "spotify-launcher"], classes: ["spotify"] }
     ]
@@ -35,6 +37,7 @@ Item {
         DesktopEntries.applications.values; // przelicz, gdy lista wpisów się zmieni
         const out = [];
         for (const spec of pinnedSpec) {
+            if (spec.launchpad) { out.push({ launchpad: true, entry: null, classes: [] }); continue; }
             for (const id of spec.ids) {
                 const e = DesktopEntries.byId(id);
                 if (!e) continue;
@@ -114,21 +117,7 @@ Item {
 
     // Uruchomienie apki. W labie (THEME_LAB) przez dbus-run-session (własny bus, żeby apka nie aktywowała się
     // w głównej sesji usera), a Firefox dodatkowo z --no-remote i świeżym profilem w /tmp.
-    function launch(entry) {
-        if (!Quickshell.env("THEME_LAB")) { entry.execute(); return; }
-        const cmd = entry.command.filter(a => !/^%[a-zA-Z]$/.test(a));
-        if (cmd.length === 0) return;
-        const isFirefox = entry.id === "firefox" || cmd[0].split("/").pop() === "firefox";
-        // wpis usera ma --marionette/--remote-debugging-port do jego Firefoksa; w labie bez tego (nie zajmujemy portu)
-        if (isFirefox) for (let i = cmd.length - 1; i > 0; i--) {
-            if (cmd[i] === "--marionette") cmd.splice(i, 1);
-            else if (cmd[i] === "--remote-debugging-port") cmd.splice(i, i + 1 < cmd.length ? 2 : 1);
-        }
-        const script = isFirefox
-            ? "p=$(mktemp -d /tmp/tl-firefox.XXXXXX); exec \"$@\" --no-remote --profile \"$p\""
-            : "exec \"$@\"";
-        Quickshell.execDetached(["dbus-run-session", "--", "sh", "-c", script, "sh"].concat(cmd));
-    }
+    function launch(entry) { AppLaunch.launch(entry) }
 
     // Kosz w menedżerze plików. W labie (THEME_LAB) gio/D-Bus otworzyłby okno w głównej sesji usera (wspólny bus),
     // więc odpalamy menedżer jako nowy proces z własnym busem (dbus-run-session): okno trafia na WAYLAND_DISPLAY labu.
@@ -177,11 +166,12 @@ Item {
                 required property int index
                 host: dock
                 baseCenter: dock.baseCenter(index)
-                iconName: modelData.entry.icon
-                label: modelData.entry.name
+                iconName: modelData.launchpad ? "" : modelData.entry.icon
+                iconSource: modelData.launchpad ? Qt.resolvedUrl("launchpad.svg") : ""
+                label: modelData.launchpad ? "Launchpad" : modelData.entry.name
                 running: dock.windowsOf(modelData.classes).length > 0
                 focused: dock.isFocused(modelData.classes)
-                onActivated: button => dock.launchOrFocus(modelData, button)
+                onActivated: button => modelData.launchpad ? LaunchpadState.toggle() : dock.launchOrFocus(modelData, button)
             }
         }
 

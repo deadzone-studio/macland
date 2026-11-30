@@ -19,14 +19,16 @@ Item {
     }
     Column {
         id: texts
-        anchors { left: parent.left; leftMargin: 12; right: slot.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: slot.width + 24; verticalCenter: parent.verticalCenter }
         spacing: 2
         SText { width: parent.width; text: root.label }
         SText { visible: root.sub !== ""; width: parent.width; text: root.sub; dim: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
     }
+    // bez etykiety kontrolka stoi od lewej (np. pole wyszukiwania)
     Item {
         id: slot
-        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        x: root.label === "" ? 12 : root.width - width - 12
+        anchors.verticalCenter: parent.verticalCenter
         width: childrenRect.width
         height: childrenRect.height
     }

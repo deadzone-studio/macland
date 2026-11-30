@@ -52,7 +52,7 @@ SPage {
         function onWeatherLonChanged() { page.refreshNow() }
     }
     onVisibleChanged: if (visible) refreshNow()
-    Component.onCompleted: refreshNow()
+    Component.onCompleted: { refreshNow(); field.focusInput() }
 
     SGroup {
         title: I18n.t("Lokalizacja", "Location")

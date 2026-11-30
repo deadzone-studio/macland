@@ -21,7 +21,7 @@ SPage {
             "echo kernel=$(uname -r)",
             "echo cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)",
             "echo cores=$(nproc)",
-            "echo gpu=$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | sed 's/^[^:]*: //; s/ (rev .*)//' | paste -sd ';')",
+            "echo gpu=$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | sed -E 's/^[0-9a-f:.]+ [^:]+: //; s/ \\(rev .*\\)//' | paste -sd ';')",
             "echo ram=$(awk '/MemTotal/ {print $2}' /proc/meminfo)",
             "echo hypr=$(hyprctl version 2>/dev/null | sed -n 's/^Hyprland \\([^ ]*\\).*/\\1/p' | head -1)",
             "echo qs=$(qs --version 2>/dev/null | awk '{print $2}' | head -1)",
@@ -39,6 +39,14 @@ SPage {
         }
     }
     function val(k) { return page.info[k] ? page.info[k] : (probe.running ? "…" : I18n.t("nieznane", "unknown")) }
+    // „NVIDIA Corporation AD106 [GeForce RTX 4060]” → „NVIDIA GeForce RTX 4060”
+    function gpus() {
+        if (!page.info.gpu) return val("gpu")
+        return page.info.gpu.split(";").map(g => {
+            const m = /^(\S+).*\[([^\]]+)\]/.exec(g)
+            return m ? m[1] + " " + m[2] : g
+        }).join("\n")
+    }
     function ram() {
         const kb = parseInt(page.info.ram)
         if (!kb) return val("ram")
@@ -66,7 +74,7 @@ SPage {
         SRow { label: I18n.t("System", "OS"); SText { text: page.val("os") } }
         SRow { label: I18n.t("Jądro", "Kernel"); SText { mono: true; text: page.val("kernel") } }
         SRow { label: I18n.t("Procesor", "Processor"); SText { width: 380; horizontalAlignment: Text.AlignRight; text: page.val("cpu") + (page.info.cores ? "  ·  " + page.info.cores + I18n.t(" wątków", " threads") : "") } }
-        SRow { label: I18n.t("Grafika", "Graphics"); SText { width: 380; horizontalAlignment: Text.AlignRight; text: page.val("gpu").split(";").join("\n"); elide: Text.ElideNone; wrapMode: Text.WordWrap } }
+        SRow { label: I18n.t("Grafika", "Graphics"); SText { width: 380; horizontalAlignment: Text.AlignRight; text: page.gpus(); elide: Text.ElideNone; wrapMode: Text.WordWrap } }
         SRow { label: I18n.t("Pamięć", "Memory"); SText { mono: true; text: page.ram() } }
     }
 

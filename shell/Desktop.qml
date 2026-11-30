@@ -12,6 +12,8 @@ PanelWindow {
     id: desk
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "tl-widgets"
+    // OnDemand: pole „Dodaj przypomnienie” i inne TextInput w widgetach dostają klawiaturę po kliknięciu
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
@@ -107,6 +109,7 @@ PanelWindow {
     // --- operacje (wspólne dla myszy i IPC) ---------------------------------------------
     function add(id, size) {
         if (!Registry.byId(id)) return "nieznany widget: " + id
+        if (!Registry.available(id)) return "brak pliku widgetu: " + Registry.byId(id).file
         if (layout.some(e => e.id === id)) return "już jest: " + id
         const sz = size && Registry.allows(id, size) ? size : Registry.defaultSize(id)
         const s = findSpot(layout, sz, "")
@@ -170,7 +173,7 @@ PanelWindow {
     Region { id: emptyRegion; item: emptyFrame.visible ? emptyFrame : null }
     Variants {
         id: cardRegions
-        model: desk.layout
+        model: desk.layout.filter(e => Registry.available(e.id))
         Region {
             required property var modelData
             x: desk.originX + modelData.x * desk.step - 10
@@ -224,7 +227,7 @@ PanelWindow {
     // pusty pulpit (ref 06): przerywana ramka w miejscu pierwszego widgetu
     Item {
         id: emptyFrame
-        visible: desk.raw !== null && desk.layout.length === 0 && !desk.editing
+        visible: desk.raw !== null && !desk.layout.some(e => Registry.available(e.id)) && !desk.editing
         x: desk.originX; y: desk.originY
         width: Registry.width("medium"); height: Registry.height("small")
         Shape {

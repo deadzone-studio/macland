@@ -2,6 +2,7 @@
 // Menu działają na aktywnym oknie Hyprlanda; skróty po prawej to bindy z hypr/hyprland.lua (ALT).
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
 import ".."
@@ -11,8 +12,16 @@ Row {
     spacing: 0
 
     // --- aktywne okno -------------------------------------------------------
-    readonly property var win: {
-        const t = Hyprland.activeToplevel
+    // Gdy menu bierze klawiaturę, Hyprland zgłasza brak aktywnego okna. Dlatego na czas otwartego menu
+    // trzymamy okno z chwili otwarcia (frozen) — menu i nazwa apki dotyczą tego okna.
+    property var frozen: null
+    readonly property var win: openKey !== "" ? frozen : liveWin
+    readonly property var liveWin: {
+        // Hyprland.activeToplevel bywa pusty (np. shell wstał po tym, jak okno dostało fokus) — wtedy okno
+        // aktywne wg protokołu Wayland, dopasowane do okna Hyprlanda
+        let t = Hyprland.activeToplevel
+        if (!t && ToplevelManager.activeToplevel)
+            t = Hyprland.toplevels.values.find(h => h.wayland === ToplevelManager.activeToplevel) || null
         const ws = Hyprland.focusedWorkspace
         if (!t) return null
         if (t.workspace && ws && t.workspace.id !== ws.id) return null
@@ -115,6 +124,7 @@ Row {
         show(key, item)
     }
     function show(key, item) {
+        if (openKey === "") frozen = liveWin
         Hyprland.refreshToplevels()
         Hyprland.refreshWorkspaces()
         openItem = item
