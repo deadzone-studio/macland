@@ -64,8 +64,12 @@ Item {
     }
 
     // Ustawienia MacLand: okno ma IPC `settings`, wołamy je w tej samej instancji quickshella (po pid)
-    function openSettings() {
-        Quickshell.execDetached(["qs", "ipc", "--pid", String(Quickshell.processId), "call", "settings", "open", ""]);
+    function openSettings() { settingsCall.running = true }
+    Process {
+        id: settingsCall
+        command: ["qs", "ipc", "--pid", String(Quickshell.processId), "call", "settings", "open", ""]
+        stderr: StdioCollector { onStreamFinished: if (text.trim() !== "") console.warn("dock: settings open:", text.trim()) }
+        stdout: StdioCollector { onStreamFinished: console.log("dock: settings open ->", text.trim(), Quickshell.processId) }
     }
 
     // uruchomione, ale nieprzypięte (jak na Macu stoją za przypiętymi)

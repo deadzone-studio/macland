@@ -29,9 +29,18 @@ Row {
     }
     readonly property var ipc: win ? win.lastIpcObject : ({})
     readonly property string appId: win ? (win.wayland ? win.wayland.appId : (ipc.class ?? "")) : ""
-    readonly property var entry: appId !== "" ? DesktopEntries.heuristicLookup(appId) : null
+    // Okna samego MacLand (FloatingWindow z Quickshella) mają klasę org.quickshell; nazywamy je po ludzku po tytule,
+    // a wpis „Quickshell” z DesktopEntry pomijamy (inaczej „Nowe okno” odpalałoby drugi quickshell).
+    readonly property bool ownWindow: /^org\.quickshell$/i.test(appId)
+    function ownName(title) {
+        const t = (title || "").trim()
+        if (/^(Ustawienia|Settings)\b/.test(t)) return I18n.t("Ustawienia systemowe", "System Settings")
+        return t !== "" ? t : "MacLand"
+    }
+    readonly property var entry: appId !== "" && !ownWindow ? DesktopEntries.heuristicLookup(appId) : null
     readonly property string appName: {
         if (!win) return I18n.t("Pulpit", "Desktop")
+        if (ownWindow) return ownName(win.title)
         if (entry && entry.name) return entry.name
         if (appId === "") return win.title || I18n.t("Okno", "Window")
         const base = appId.split(".").pop()
@@ -50,6 +59,10 @@ Row {
         mods.forEach(m => args.push("-m", m))
         Quickshell.execDetached(["sh", "-c", "sleep 0.15; exec \"$@\"", "sh"].concat(args))
     }
+    // okno Ustawień MacLand siedzi w shell.qml bez id, więc przez jego IPC (ten sam shell, ta sama sesja Wayland)
+    function settings(section) {
+        Quickshell.execDetached(["qs", "ipc", "-p", Quickshell.shellDir, "call", "settings", "open", section])
+    }
     function copyKeys(k) { return root.terminal ? ["ctrl", "shift", k] : ["ctrl", k] }
     function copyHint(k) { return root.terminal ? "Ctrl+Shift+" + k.toUpperCase() : "Ctrl+" + k.toUpperCase() }
 
@@ -58,16 +71,15 @@ Row {
         const has = !!root.win
         switch (key) {
         case "logo": return [
-            { label: I18n.t("O tym komputerze", "About This Computer"), run: () => Quickshell.execDetached(["kitty", "--hold", "fastfetch"]) },
+            { label: I18n.t("O tym komputerze", "About This Computer"), run: () => root.settings("about") },
             { sep: true },
-            { label: I18n.t("Ustawienia…", "Settings…"), run: () => Quickshell.execDetached(["sh", "-c",
-                "exec kitty -e ${EDITOR:-nano} \"${THEME_LAB:-$HOME/Projekty/macland}/hypr/hyprland.lua\""]) },
+            { label: I18n.t("Ustawienia systemowe…", "System Settings…"), run: () => root.settings("") },
             { sep: true },
             { label: I18n.t("Zablokuj ekran", "Lock Screen"), run: () => Quickshell.execDetached(["hyprlock"]) },
             { label: I18n.t("Wyloguj ", "Log Out ") + (Quickshell.env("USER") || "") + "…", run: () => root.dsp("hl.dsp.exit()", "exit") }
         ]
         case "Plik": return [
-            { label: I18n.t("Nowe okno", "New Window"), hint: root.entry ? "" : "Alt+Enter",
+            { label: I18n.t("Nowe okno", "New Window"), hint: root.entry ? "" : "Alt+Enter", enabled: !root.ownWindow,
               run: () => root.entry ? root.entry.execute() : Quickshell.execDetached(["kitty"]) },
             { label: I18n.t("Nowy terminal", "New Terminal"), hint: "Alt+Enter", run: () => Quickshell.execDetached(["kitty"]) },
             { sep: true },
@@ -102,7 +114,7 @@ Row {
         case "Okno": {
             const wins = Hyprland.toplevels.values.filter(t => t.wayland)
             const list = wins.map(t => ({
-                label: (t.title || t.wayland.appId || I18n.t("Okno", "Window")) + (t.workspace ? "  ·  " + t.workspace.id : ""),
+                label: (/^org\.quickshell$/i.test(t.wayland.appId) ? root.ownName(t.title) : (t.title || t.wayland.appId || I18n.t("Okno", "Window"))) + (t.workspace ? "  ·  " + t.workspace.id : ""),
                 checked: t === root.win,
                 run: () => t.wayland.activate()
             }))

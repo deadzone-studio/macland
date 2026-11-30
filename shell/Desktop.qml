@@ -16,6 +16,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
+    visible: Settings.widgetsVisible       // Ustawienia → Widgety → Pokazuj widgety
 
     property bool editing: false
     property string selectedId: ""
