@@ -260,8 +260,11 @@ Item {
     // Sterowanie testowe: qs ipc -p <shell> call dock click|hover|list. Idzie tą samą ścieżką co mysz
     // (sygnał activated ikony, ta sama fala i dymek), tylko indeks zamiast kursora.
     property int ipcHover: -1
+    Component.onCompleted: DockOwner.claim(dock)
+    Component.onDestruction: DockOwner.release(dock)
     IpcHandler {
         target: "dock"
+        enabled: DockOwner.owner === dock
         function click(i: int): string {
             const c = dock.icons()[i];
             if (!c) return "brak ikony " + i;

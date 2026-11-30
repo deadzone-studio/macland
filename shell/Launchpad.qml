@@ -8,19 +8,29 @@ import QtQuick
 import "launchpad"
 import "dock"
 
+// Okno istnieje tylko, gdy Launchpad jest otwarty albo się zamyka (LazyLoader), a ekran dostaje raz, przy tworzeniu:
+// zmiana ekranu żywego okna (QWindow::setScreen) wywracała quickshella. Otwarcie na innym ekranie = nowe okno.
+Scope {
+LazyLoader {
+    id: loader
+    active: LaunchpadState.alive
 PanelWindow {
     id: lp
     WlrLayershell.namespace: "tl-popup"
-    screen: Screens.byName(LaunchpadState.screenName) || Screens.main
+    screen: LaunchpadState.screen
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: LaunchpadState.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
-    property real shown: LaunchpadState.open ? 1 : 0
+    // 0 przy tworzeniu, potem idzie za stanem: Behavior animuje i otwarcie, i zamknięcie;
+    // po zamknięciu (0) okno oddaje się LaunchpadState.finished() i LazyLoader je usuwa
+    property real shown: 0
     Behavior on shown { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
-    visible: LaunchpadState.open || shown > 0.001
+    onShownChanged: if (shown <= 0 && !LaunchpadState.open) LaunchpadState.finished()
+    Component.onCompleted: { shown = Qt.binding(() => LaunchpadState.open ? 1 : 0); reset() }
+    visible: true
 
     // apki: wszystkie widoczne wpisy, alfabetycznie w języku interfejsu
     readonly property var apps: {
@@ -66,18 +76,21 @@ PanelWindow {
         goPage(Math.floor(selected / perPage));
     }
 
+    function reset() {
+        lp.query = "";
+        searchInput.text = "";
+        lp.selected = -1;
+        pages.positionViewAtBeginning();
+        pages.currentIndex = 0;
+        searchInput.forceActiveFocus();
+    }
+    // ponowne otwarcie w trakcie zamykania (to samo okno): od nowa
     Connections {
         target: LaunchpadState
-        function onOpenChanged() {
-            if (!LaunchpadState.open) return;
-            lp.query = "";
-            searchInput.text = "";
-            lp.selected = -1;
-            pages.positionViewAtBeginning();
-            pages.currentIndex = 0;
-            searchInput.forceActiveFocus();
-        }
+        function onOpenChanged() { if (LaunchpadState.open) lp.reset() }
     }
+    function setSearch(q) { searchInput.text = q; return results.length }
+    readonly property int page: pages.currentIndex
     onQueryChanged: { selected = results.length > 0 && query !== "" ? 0 : -1; pages.currentIndex = 0 }
 
     // tło: przyciemnione szkło (rozmycie robi Hyprland dla tl-popup); klik w nie zamyka
@@ -227,15 +240,21 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        target: "launchpad"
-        function toggle(): string { LaunchpadState.toggle(); return LaunchpadState.open ? "open" : "closed" }
-        // do testów: wpisz frazę, przejdź na stronę, stan
-        function search(q: string): string { searchInput.text = q; return lp.results.length + "" }
-        function page(n: int): string { lp.goPage(n); return pages.currentIndex + "/" + lp.pageCount }
-        function state(): string {
-            return (LaunchpadState.open ? "open" : "closed") + " apps=" + lp.apps.length + " results=" + lp.results.length
-                + " page=" + pages.currentIndex + "/" + lp.pageCount + " grid=" + lp.cols + "x" + lp.rows
-        }
+}
+}
+
+IpcHandler {
+    target: "launchpad"
+    function toggle(): string { LaunchpadState.toggle(); return LaunchpadState.open || LaunchpadState.opening ? "open" : "closed" }
+    // do testów: wpisz frazę, przejdź na stronę, stan (okno istnieje tylko przy otwartym)
+    function search(q: string): string { const w = loader.item; return w ? w.setSearch(q) + "" : "closed" }
+    function page(n: int): string { const w = loader.item; if (!w) return "closed"; w.goPage(n); return w.page + "/" + w.pageCount }
+    function state(): string {
+        const w = loader.item;
+        if (!w) return (LaunchpadState.open ? "open" : "closed") + " window=none";
+        return (LaunchpadState.open ? "open" : "closed") + " screen=" + (w.screen ? w.screen.name : "?")
+            + " apps=" + w.apps.length + " results=" + w.results.length
+            + " page=" + w.page + "/" + w.pageCount + " grid=" + w.cols + "x" + w.rows
     }
+}
 }
