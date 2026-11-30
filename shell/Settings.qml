@@ -71,7 +71,8 @@ Singleton {
             v = (value === true || value === "true" || value === "1" || value === 1)
         } else if (Array.isArray(d)) {
             if (typeof value === "string") {
-                try { v = JSON.parse(value) } catch (e) { v = value.split(",").map(s => s.trim()).filter(s => s) }
+                // JSON albo lista po spacjach/przecinkach („qs ipc” dzieli argumenty po przecinkach, więc z CLI: "kitty firefox")
+                try { v = JSON.parse(value) } catch (e) { v = value.split(/[\s,]+/).filter(s => s) }
             }
             if (!Array.isArray(v)) return false
         } else {

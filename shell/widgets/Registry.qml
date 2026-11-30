@@ -34,7 +34,7 @@ Singleton {
         { id: "signal",     name: "SIGNAL/01",                             file: "SignalWidget.qml",     sizes: ["large"],           icon: "widget-signal.svg" },
         { id: "battery",    name: I18n.t("Baterie", "Batteries"),          file: "BatteryWidget.qml",    sizes: ["small", "medium"], icon: "widget-battery.svg" },
         { id: "system",     name: I18n.t("System", "System"),              file: "SystemWidget.qml",     sizes: ["medium"],          icon: "widget-system.svg" },
-        { id: "photo",      name: I18n.t("Zdjęcie", "Photo"),              file: "PhotoWidget.qml",      sizes: ["small", "medium", "large"], icon: "widget-photo.svg" },
+        { id: "photo",      name: I18n.t("Zdjęcie", "Photo"),              file: "PhotoWidget.qml",      sizes: ["medium", "small", "large"], icon: "widget-photo.svg" },
         { id: "terminal",   name: I18n.t("Terminal", "Terminal"),          file: "TerminalWidget.qml",   sizes: ["medium", "large"], icon: "widget-terminal.svg" }
     ]
 
