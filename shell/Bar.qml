@@ -53,6 +53,7 @@ PanelWindow {
     BarLeft   { id: left; anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 10 } }
     BarIsland {
         id: island
+        barScreen: modelData   // ekran od razu, przy tworzeniu paska
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter }
         // wyspa jest na środku: mieści się w podwójnej mniejszej odległości od środka do BarLeft/BarRight, z odstępem 12px
         maxWidth: Math.max(0, 2 * Math.min(parent.width / 2 - (left.x + left.width), right.x - parent.width / 2) - 24)

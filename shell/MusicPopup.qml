@@ -45,7 +45,9 @@ PanelWindow {
         if (open) { tab = "music"; shown = true; }
         else hideTimer.restart();
     }
-    Component.onCompleted: shown = open
+    // okno powstaje (LazyLoader w BarIsland) już otwarte: `entered` daje klatkę na wjazd z animacją
+    property bool entered: false
+    Component.onCompleted: { shown = open; Qt.callLater(() => win.entered = true); }
     // okno znika dopiero po animacji zwijania
     Timer { id: hideTimer; interval: Theme.anim; onTriggered: if (!win.open) win.shown = false }
 
@@ -86,8 +88,8 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: win.closeRequested()
 
-        opacity: win.open ? 1 : 0
-        scale: win.open ? 1 : 0.94
+        opacity: win.open && win.entered ? 1 : 0
+        scale: win.open && win.entered ? 1 : 0.94
         transformOrigin: Item.Top
         Behavior on opacity { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
         Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }

@@ -27,7 +27,13 @@ PanelWindow {
         if (open) { shown = true; NotifStore.hideAllPopups(); }
         else hideTimer.restart();
     }
-    Component.onCompleted: shown = open
+    // okno tworzy LazyLoader w Notifications.qml przy otwarciu; `entered` daje klatkę na wjazd z animacją
+    property bool entered: false
+    Component.onCompleted: {
+        shown = open;
+        if (open) NotifStore.hideAllPopups();
+        Qt.callLater(() => win.entered = true);
+    }
     Timer { id: hideTimer; interval: Theme.anim; onTriggered: if (!win.open) win.shown = false }
 
     HyprlandFocusGrab {
@@ -46,8 +52,8 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: NotifStore.centerOpen = false
 
-        opacity: win.open ? 1 : 0
-        transform: Translate { x: win.open ? 0 : 30; Behavior on x { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } } }
+        opacity: win.open && win.entered ? 1 : 0
+        transform: Translate { x: win.open && win.entered ? 0 : 30; Behavior on x { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } } }
         Behavior on opacity { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
         Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
 
