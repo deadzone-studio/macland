@@ -69,7 +69,6 @@ Item {
         id: settingsCall
         command: ["qs", "ipc", "--pid", String(Quickshell.processId), "call", "settings", "open", ""]
         stderr: StdioCollector { onStreamFinished: if (text.trim() !== "") console.warn("dock: settings open:", text.trim()) }
-        stdout: StdioCollector { onStreamFinished: console.log("dock: settings open ->", text.trim(), Quickshell.processId) }
     }
 
     // uruchomione, ale nieprzypięte (jak na Macu stoją za przypiętymi)
