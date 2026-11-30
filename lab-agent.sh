@@ -3,6 +3,10 @@
 cd "$(dirname "$(readlink -f "$0")")"
 export THEME_LAB="$PWD"
 unset HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME
+# osobny konfig na każdy lab (widgets.json, settings.json, reminders.json) — nie ruszamy ~/.config/macland usera
+envname=$(basename "${LAB_ENV:-.lab-agent.env}" .env)
+export XDG_CONFIG_HOME="$PWD/.lab-config/${envname#.lab-}"
+mkdir -p "$XDG_CONFIG_HOME"
 before=$(ls /run/user/1000/hypr)
 setsid Hyprland -c "$PWD/hypr/agent.lua" >/dev/null 2>&1 &
 for i in $(seq 1 40); do

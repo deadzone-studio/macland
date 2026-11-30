@@ -3,3 +3,4 @@ plugins/*/
 .lab-agent.env
 ref/
 .lab-*.env
+.lab-config/
