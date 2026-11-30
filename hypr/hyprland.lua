@@ -27,9 +27,9 @@ hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen and hl.dsp.window.fullscreen() or hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + R", hl.dsp.exec_cmd("pkill -f \"quickshell -p " .. root .. "/shell\"; quickshell -p " .. root .. "/shell"))
-hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("qs ipc -p " .. root .. "/shell call spotlight toggle"))   -- Spotlight
-hl.bind(mod .. " + L", hl.dsp.exec_cmd("qs ipc -p " .. root .. "/shell call launchpad toggle"))   -- Launchpad
+hl.bind(mod .. " + R", hl.dsp.exec_cmd(root .. "/tools/lab-ipc.sh --restart"))
+hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd(root .. "/tools/lab-ipc.sh spotlight toggle"))   -- Spotlight
+hl.bind(mod .. " + L", hl.dsp.exec_cmd(root .. "/tools/lab-ipc.sh launchpad toggle"))   -- Launchpad
 for i = 1, 9 do
     hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))

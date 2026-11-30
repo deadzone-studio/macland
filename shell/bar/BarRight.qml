@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import ".."
+import "../notifications"
 
 Row {
     id: root
@@ -12,6 +13,7 @@ Row {
     RightRecWatch { id: rec }
     RightControlPopup { id: controlPopup; rec: rec }
 
+    function toggleCenter() { NotifStore.centerOpen = !NotifStore.centerOpen }
     function nextLayout() { Quickshell.execDetached(["hyprctl", "switchxkblayout", "main", "next"]) }
 
     // sterowanie testowe: qs ipc -p <shell> call barright <funkcja> — te same funkcje co kliknięcia
@@ -20,6 +22,7 @@ Row {
         function control(): void { controlPopup.toggle() }
         function tray(): void { trayRow.toggle() }
         function layout(): void { root.nextLayout() }
+        function clock(): void { root.toggleCenter() }
         function state(): string {
             return JSON.stringify({
                 control: controlPopup.open,
@@ -28,6 +31,8 @@ Row {
                 layout: keyboard.code,
                 weather: weather.ok ? weather.temp + "°C " + weather.describe(weather.code) : null,
                 lang: I18n.lang,
+                center: NotifStore.centerOpen,
+                dnd: NotifStore.dnd,
                 recording: rec.apps,
             })
         }
@@ -78,8 +83,21 @@ Row {
         RightUser { anchors.verticalCenter: parent.verticalCenter }
     }
 
+    // data i godzina: klik = centrum powiadomień; księżyc przed datą, gdy włączone Nie przeszkadzać (jak w macOS)
     RightButton {
         anchors.verticalCenter: parent.verticalCenter
-        RightClock { anchors.verticalCenter: parent.verticalCenter }
+        active: NotifStore.centerOpen
+        onClicked: root.toggleCenter()
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            RightIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: NotifStore.dnd
+                name: "w-moon"
+                size: 13
+            }
+            RightClock { anchors.verticalCenter: parent.verticalCenter }
+        }
     }
 }
