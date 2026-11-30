@@ -9,7 +9,10 @@ case "$1" in
   start)
     # DarkShadow startuje z tego samego hyprland.start: czekamy chwilę, aż wstanie, i zatrzymujemy go
     for i in $(seq 1 20); do pgrep -f "quickshell/rice-desktop" >/dev/null && break; sleep 0.5; done
+    # blokada: skrypty DarkShadow (launcher, tapety...) wołają `rice-desktop ensure`; z tym plikiem nic nie wstaje
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/macland" && : > "${XDG_CONFIG_HOME:-$HOME/.config}/macland/session-active"
     [ -x "$HOME/.local/bin/rice-desktop" ] && "$HOME/.local/bin/rice-desktop" stop
+    command -v awww >/dev/null && awww kill >/dev/null 2>&1   # tapetę rysuje MacLand
     [ -n "$(mine)" ] && exit 0
     export MACLAND_SESSION=1 MACLAND_MOD=SUPER THEME_LAB="$root"
     n=0; t0=$(date +%s)
@@ -18,12 +21,14 @@ case "$1" in
       quickshell -p "$root/shell" >>"$log" 2>&1
       c=$?; case "$c" in 0|130|143) break ;; esac
       now=$(date +%s); [ $((now - t0)) -gt 120 ] && { n=0; t0=$now; }
-      n=$((n + 1)); [ "$n" -gt 4 ] && { notify-send "MacLand" "Shell ciągle się wysypuje, wracam do DarkShadow. Log: $log"; "$HOME/.local/bin/rice-desktop" start; break; }
+      n=$((n + 1)); [ "$n" -gt 4 ] && { notify-send "MacLand" "Shell ciągle się wysypuje, wracam do DarkShadow. Log: $log"; "$0" stop; break; }
       sleep 1
     done ;;
   stop)
+    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/macland/session-active"
     for p in $(mine); do kill "$p"; done
     sleep 1
+    [ -x "$HOME/.local/bin/rice-walls" ] && setsid -f "$HOME/.local/bin/rice-walls" awww >/dev/null 2>&1
     [ -x "$HOME/.local/bin/rice-desktop" ] && "$HOME/.local/bin/rice-desktop" start ;;
   *) echo "użycie: $0 start|stop" >&2; exit 1 ;;
 esac
