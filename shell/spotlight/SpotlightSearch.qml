@@ -104,7 +104,8 @@ Item {
           run: () => Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit") },
         { pl: "Ustawienia MacLand", en: "MacLand Settings", keys: "settings ustawienia preferencje preferences",
           icon: "preferences-system",
-          run: () => Quickshell.execDetached(["qs", "ipc", "-p", Quickshell.shellDir, "call", "settings", "open", ""]) }
+          // lab-ipc.sh celuje w quickshella z tym samym WAYLAND_DISPLAY (qs ipc -p trafiał w cudze laby)
+          run: () => Quickshell.execDetached([Quickshell.shellDir + "/../tools/lab-ipc.sh", "settings", "open", ""]) }
     ]
     readonly property var actions: {
         if (!q) return []

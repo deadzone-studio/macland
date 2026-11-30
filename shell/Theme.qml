@@ -5,7 +5,7 @@ import QtQuick
 
 Singleton {
     // szkło (alfa wypełnienia MUSI być > 0.01, inaczej plugin hyprglass uzna panel za pusty i zniknie rozmycie)
-    readonly property color glassFill: Qt.rgba(1, 1, 1, 0.04)       // wypełnienie panelu (blur robi Hyprland)
+    readonly property color glassFill: Qt.rgba(1, 1, 1, Settings.glassAlpha)       // wypełnienie panelu (blur robi Hyprland)
     readonly property color glassFillStrong: Qt.rgba(1, 1, 1, 0.14) // hover / aktywny element
     readonly property color glassStroke: Qt.rgba(1, 1, 1, 0.22)     // obwódka 1px
     readonly property color glassHighlight: Qt.rgba(1, 1, 1, 0.55)  // połysk na górnej krawędzi
@@ -18,7 +18,7 @@ Singleton {
     readonly property color textDim: Qt.rgba(1, 1, 1, 0.62)
     readonly property color textFaint: Qt.rgba(1, 1, 1, 0.30)   // przygaszone (dni spoza miesiąca, nieaktywne)
     readonly property color textOnLight: "#000000"            // tekst na białym (dziś w kalendarzu)
-    readonly property color accent: "#ff3b30"        // jedyny akcent: czerwona kropka (logo F., nagrywanie)
+    readonly property color accent: Settings.accent        // jedyny akcent: czerwona kropka (logo F., nagrywanie)
     readonly property color dot: "#ff9f0a"           // pomarańczowa kropka w pasku
 
     // pismo
@@ -41,5 +41,5 @@ Singleton {
     readonly property int animEasing: Easing.OutCubic
 
     // tapeta (podmień plik w assets/)
-    readonly property string wallpaper: Qt.resolvedUrl("assets/wallpaper.jpg")
+    readonly property url wallpaper: Settings.wallpaperSource
 }
