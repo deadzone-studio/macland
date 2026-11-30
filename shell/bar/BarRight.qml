@@ -80,6 +80,7 @@ Row {
 
     RightButton {
         anchors.verticalCenter: parent.verticalCenter
+        visible: Settings.barShowUser          // Ustawienia > Pasek
         RightUser { anchors.verticalCenter: parent.verticalCenter }
     }
 

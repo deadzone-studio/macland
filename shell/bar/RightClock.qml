@@ -11,7 +11,11 @@ Row {
     readonly property var months: ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"]
     readonly property bool en: I18n.lang === "en"
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    SystemClock { id: clock; precision: Settings.showSeconds ? SystemClock.Seconds : SystemClock.Minutes }
+
+    // godzina wg Ustawień: 24h („15:40”) albo 12h („3:40 PM”), opcjonalnie z sekundami
+    readonly property string timeFormat: (Settings.clock24h ? "HH:mm" : "h:mm") + (Settings.showSeconds ? ":ss" : "")
+                                         + (Settings.clock24h ? "" : " AP")
 
     Text {
         anchors.verticalCenter: parent.verticalCenter
@@ -26,7 +30,7 @@ Row {
     }
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        text: root.en ? I18n.locale.toString(clock.date, "h:mm AP") : I18n.locale.toString(clock.date, "HH:mm")
+        text: I18n.locale.toString(clock.date, root.timeFormat)
         color: Theme.text
         font.family: Theme.mono
         font.pixelSize: Theme.fontSize

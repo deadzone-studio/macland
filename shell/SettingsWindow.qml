@@ -40,7 +40,7 @@ Scope {
         function get(key: string): string {
             if (!key) {
                 const o = {}
-                for (const k of Settings.keys) o[k] = Settings.get(k)
+                for (const k of Settings.keys.concat(Settings.readOnlyKeys)) o[k] = Settings.get(k)
                 return JSON.stringify(o)
             }
             const v = Settings.get(key)

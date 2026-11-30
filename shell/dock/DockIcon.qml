@@ -23,7 +23,7 @@ Item {
         const d = Math.abs(host.mx - baseCenter)
         return d >= host.reach ? 0 : (1 + Math.cos(Math.PI * d / host.reach)) / 2
     }
-    readonly property real size: Theme.dockIcon * (1 + host.grow * wave * host.hover)
+    readonly property real size: host.iconSize * (1 + host.grow * wave * host.hover)
 
     width: size + host.gap
     height: parent ? parent.height : size
@@ -34,7 +34,7 @@ Item {
         anchors { bottom: parent.bottom; bottomMargin: root.host.pad; horizontalCenter: parent.horizontalCenter }
         width: root.size
         height: root.size
-        sourceSize: Qt.size(Theme.dockIcon * 2, Theme.dockIcon * 2)
+        sourceSize: Qt.size(144, 144) // największa ikona: 72 px w Ustawieniach, x2
         // ikona z motywu, inaczej ogólna ikona aplikacji, inaczej kółko z literą (bez szachownicy brakującej tekstury)
         source: {
             if (root.iconSource !== "") return root.iconSource

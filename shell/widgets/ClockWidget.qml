@@ -44,16 +44,16 @@ WidgetCard {
             spacing: 6
             Text {
                 id: bigTime
-                // „h” bez „AP” w tym samym formacie Qt liczy po 24h, więc bierzemy całość i odcinamy AM/PM
-                text: I18n.lang === "en" ? I18n.locale.toString(clock.date, "h:mm AP").split(" ")[0]
-                                         : I18n.locale.toString(clock.date, "HH:mm")
+                // 24h/12h z Ustawień. „h” bez „AP” w tym samym formacie Qt liczy po 24h, więc bierzemy całość i odcinamy AM/PM
+                text: Settings.clock24h ? I18n.locale.toString(clock.date, "HH:mm")
+                                        : I18n.locale.toString(clock.date, "h:mm AP").split(" ")[0]
                 color: Theme.text
                 font.family: Theme.mono
                 font.pixelSize: Theme.fontSizeDisplay
                 font.weight: Font.Medium
             }
             Text {
-                visible: I18n.lang === "en"
+                visible: !Settings.clock24h
                 anchors.baseline: bigTime.baseline
                 text: I18n.locale.toString(clock.date, "AP")
                 color: Theme.text

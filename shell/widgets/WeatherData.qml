@@ -1,15 +1,19 @@
 pragma Singleton
 // Jedno źródło pogody dla paska (bar/RightWeather) i widgetu (widgets/WeatherWidget).
-// Open-Meteo, odświeżanie co 15 min. Lokalizacja: tylko `place` niżej.
+// Open-Meteo, odświeżanie co 15 min. Lokalizacja z Ustawień (Settings.weatherPlace/Lat/Lon).
 import Quickshell
 import QtQuick
 import ".."
 
 Singleton {
     id: root
-    // Lokalizacja: jedyne miejsce do zmiany (nazwa po polsku i angielsku)
-    readonly property var place: ({ lat: 52.23, lon: 21.01, pl: "Warszawa", en: "Warsaw" })
-    readonly property string city: I18n.t(place.pl, place.en)
+    // Lokalizacja z Ustawień. Domyślna Warszawa ma też nazwę angielską; inne miasta jak wpisane.
+    readonly property var place: ({ lat: Settings.weatherLat, lon: Settings.weatherLon })
+    readonly property string city: Settings.weatherPlace === "Warszawa" ? I18n.t("Warszawa", "Warsaw") : Settings.weatherPlace
+
+    // zmiana miejsca: stare dane nie pasują, pobierz od razu (z małym opóźnieniem, gdy lat i lon zmieniają się po kolei)
+    onPlaceChanged: { ok = false; failed = false; loading = true; hours = []; placeDelay.restart() }
+    Timer { id: placeDelay; interval: 300; onTriggered: root.refresh() }
 
     // stan
     property bool ok: false          // są dane

@@ -16,7 +16,7 @@ Singleton {
         lang: "pl",
         weatherPlace: "Warszawa", weatherLat: 52.23, weatherLon: 21.01,
         wallpaper: "",
-        glassTint: 0.35,
+        glassTint: 0.07,
         accent: "#ff3b30",
         dockIconSize: 48, dockMagnify: true, dockMagnifyScale: 1.6,
         dockPinned: ["firefox", "kitty", "org.gnome.Nautilus", "discord", "spotify"],
@@ -83,7 +83,10 @@ Singleton {
         json[key] = v
         return true
     }
+    // pola tylko do odczytu, które też zwraca get (IPC)
+    readonly property var readOnlyKeys: ["glassAlpha", "wallpaperSource"]
     function get(key) {
+        if (readOnlyKeys.indexOf(key) >= 0) return key === "wallpaperSource" ? root.wallpaperSource.toString() : root[key]
         if (keys.indexOf(key) < 0) return undefined
         return json[key]
     }
@@ -126,7 +129,7 @@ Singleton {
             property real weatherLat: 52.23
             property real weatherLon: 21.01
             property string wallpaper: ""
-            property real glassTint: 0.35
+            property real glassTint: 0.07
             property string accent: "#ff3b30"
             property int dockIconSize: 48
             property bool dockMagnify: true

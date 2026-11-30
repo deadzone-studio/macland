@@ -9,7 +9,7 @@ Item {
     readonly property int temp: WeatherData.temp
     readonly property int code: WeatherData.code
     readonly property bool day: WeatherData.day
-    readonly property bool ok: WeatherData.ok && !WeatherData.failed
+    readonly property bool ok: WeatherData.ok && !WeatherData.failed && Settings.barShowWeather   // Ustawienia > Pasek
     function iconFor(c, isDay) { return WeatherData.iconFor(c, isDay) }
     function describe(c) { return WeatherData.describe(c) }
 

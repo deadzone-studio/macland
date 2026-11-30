@@ -10,45 +10,62 @@ import "../launchpad"
 Item {
     id: dock
 
-    // Przypięte apki, jedyne miejsce do zmiany. Z każdej grupy bierzemy pierwszy DesktopEntry, który jest w systemie;
-    // brak żadnego = pozycja pominięta. `classes` to klasy okien (appId), gdy różnią się od id wpisu.
-    readonly property var pinnedSpec: [
+    // Przypięte apki: Settings.dockPinned (id DesktopEntry), pusta lista = domyślne. Gdy id nie ma w systemie,
+    // próbujemy zamienników z tej samej grupy (np. spotify → spotify-launcher, Nautilus ↔ Dolphin); brak = pominięta.
+    // `classes` to klasy okien (appId), gdy różnią się od id wpisu.
+    readonly property var defaultPinned: ["firefox", "kitty", "org.gnome.Nautilus", "discord", "spotify"]
+    readonly property var groups: [
         { ids: ["firefox"], classes: ["firefox"] },
         { ids: ["kitty"], classes: ["kitty"] },
-        { ids: ["org.kde.dolphin", "org.gnome.Nautilus"], classes: ["org.kde.dolphin", "org.gnome.nautilus"] },
-        { launchpad: true },  // Launchpad zaraz po plikach, jak w macOS po Finderze
+        { ids: ["org.gnome.Nautilus", "org.kde.dolphin"], classes: ["org.gnome.nautilus", "org.kde.dolphin"], files: true },
         { ids: ["discord", "vesktop"], classes: ["discord", "vesktop"] },
         { ids: ["spotify", "spotify-launcher"], classes: ["spotify"] }
     ]
 
-    // geometria (z Theme; reszta to proporcje względem ikony)
+    // geometria: rozmiar ikony i powiększenie z Ustawień, reszta to proporcje względem ikony
+    readonly property real iconSize: Settings.dockIconSize
+    readonly property real barHeight: iconSize + (Theme.dockHeight - Theme.dockIcon) // wysokość belki
     readonly property real gap: 6                                       // odstęp między ikonami
-    readonly property real pad: (Theme.dockHeight - Theme.dockIcon) / 2 // margines ikon w belce
-    readonly property real slot: Theme.dockIcon + gap
+    readonly property real pad: (barHeight - iconSize) / 2              // margines ikon w belce
+    readonly property real slot: iconSize + gap
     readonly property real sepW: 1 + 2 * gap
-    readonly property real grow: 0.5                                    // ikona pod kursorem +50%
+    readonly property real grow: Settings.dockMagnify ? Math.max(0, Settings.dockMagnifyScale - 1) : 0 // +x pod kursorem
     readonly property real reach: slot * 2.5                            // zasięg fali
-    readonly property real headroom: Math.max(0, Theme.dockIcon * grow - pad) + 4
+    readonly property real headroom: Math.max(0, iconSize * grow - pad) + 4
     readonly property real bottomGap: 6
-    readonly property real reservedHeight: Theme.dockHeight + bottomGap // exclusiveZone okna docka
+    readonly property real reservedHeight: barHeight + bottomGap        // exclusiveZone okna docka
 
-    // przypięte, rozwiązane na DesktopEntry
+    // przypięte, rozwiązane na DesktopEntry; Launchpad zaraz po menedżerze plików (jak w macOS po Finderze),
+    // bez menedżera plików na początku; Ustawienia na końcu przypiętych
     readonly property var pinned: {
         DesktopEntries.applications.values; // przelicz, gdy lista wpisów się zmieni
+        const ids = Settings.dockPinned && Settings.dockPinned.length > 0 ? Settings.dockPinned : defaultPinned;
         const out = [];
-        for (const spec of pinnedSpec) {
-            if (spec.launchpad) { out.push({ launchpad: true, entry: null, classes: [] }); continue; }
-            for (const id of spec.ids) {
-                const e = DesktopEntries.byId(id);
-                if (!e) continue;
-                const cls = spec.classes.map(c => c.toLowerCase());
+        const used = {};
+        let launchpadAt = 0;
+        for (const id of ids) {
+            const g = groups.find(x => x.ids.includes(id));
+            const tries = g ? [id].concat(g.ids.filter(x => x !== id)) : [id];
+            for (const t of tries) {
+                const e = DesktopEntries.byId(t);
+                if (!e || used[e.id]) continue;
+                used[e.id] = true;
+                const cls = (g ? g.classes : []).map(c => c.toLowerCase());
                 cls.push(e.id.toLowerCase());
                 if (e.startupClass) cls.push(e.startupClass.toLowerCase());
                 out.push({ entry: e, classes: cls });
+                if (g && g.files && launchpadAt === 0) launchpadAt = out.length;
                 break;
             }
         }
+        out.splice(launchpadAt, 0, { launchpad: true, entry: null, classes: [] });
+        out.push({ settings: true, entry: null, classes: [] });
         return out;
+    }
+
+    // Ustawienia MacLand: okno ma IPC `settings`, wołamy je w tej samej instancji quickshella (po pid)
+    function openSettings() {
+        Quickshell.execDetached(["qs", "ipc", "--pid", String(Quickshell.processId), "call", "settings", "open", ""]);
     }
 
     // uruchomione, ale nieprzypięte (jak na Macu stoją za przypiętymi)
@@ -96,16 +113,16 @@ Item {
             const d = Math.abs(k * slot);
             if (d < reach) s += (1 + Math.cos(Math.PI * d / reach)) / 2;
         }
-        return Theme.dockIcon * grow * s;
+        return dock.iconSize * grow * s;
     }
 
     implicitWidth: baseRowW + extraMax + 2 * pad
-    implicitHeight: Theme.dockHeight + headroom + bottomGap
+    implicitHeight: dock.barHeight + headroom + bottomGap
 
     // kursor: pozycja w układzie docka, 0..1 jak bardzo powiększać (jedna krzywa z Theme)
     property var mx: null
     readonly property bool overDock: ipcHover >= 0 || (hh.hovered
-        && hh.point.position.y >= height - bottomGap - Theme.dockHeight - headroom
+        && hh.point.position.y >= height - bottomGap - dock.barHeight - headroom
         && hh.point.position.x >= baseX - pad && hh.point.position.x <= baseX + baseRowW + pad)
     property real hover: overDock ? 1 : 0
     Behavior on hover { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
@@ -144,20 +161,20 @@ Item {
     Item {
         id: hit
         anchors { bottom: glass.bottom; left: glass.left; right: glass.right }
-        height: Theme.dockHeight + (dock.overDock ? dock.headroom : 0)
+        height: dock.barHeight + (dock.overDock ? dock.headroom : 0)
     }
 
     GlassPanel {
         id: glass
         anchors { bottom: parent.bottom; bottomMargin: dock.bottomGap; horizontalCenter: parent.horizontalCenter }
         width: row.width + 2 * dock.pad - dock.gap
-        height: Theme.dockHeight
+        height: dock.barHeight
     }
 
     Row {
         id: row
         anchors { bottom: glass.bottom; horizontalCenter: parent.horizontalCenter }
-        height: Theme.dockHeight + dock.headroom
+        height: dock.barHeight + dock.headroom
 
         Repeater {
             model: dock.pinned
@@ -166,12 +183,13 @@ Item {
                 required property int index
                 host: dock
                 baseCenter: dock.baseCenter(index)
-                iconName: modelData.launchpad ? "" : modelData.entry.icon
+                iconName: modelData.entry ? modelData.entry.icon : (modelData.settings ? "preferences-system" : "")
                 iconSource: modelData.launchpad ? Qt.resolvedUrl("../assets/icons/launchpad.svg") : ""
-                label: modelData.launchpad ? "Launchpad" : modelData.entry.name
+                label: modelData.launchpad ? "Launchpad" : modelData.settings ? I18n.t("Ustawienia", "Settings") : modelData.entry.name
                 running: dock.windowsOf(modelData.classes).length > 0
                 focused: dock.isFocused(modelData.classes)
-                onActivated: button => modelData.launchpad ? LaunchpadState.toggle() : dock.launchOrFocus(modelData, button)
+                onActivated: button => modelData.launchpad ? LaunchpadState.toggle()
+                    : modelData.settings ? dock.openSettings() : dock.launchOrFocus(modelData, button)
             }
         }
 
@@ -195,9 +213,9 @@ Item {
             width: dock.sepW
             height: row.height
             Rectangle {
-                anchors { bottom: parent.bottom; bottomMargin: dock.pad + Theme.dockIcon * 0.125; horizontalCenter: parent.horizontalCenter }
+                anchors { bottom: parent.bottom; bottomMargin: dock.pad + dock.iconSize * 0.125; horizontalCenter: parent.horizontalCenter }
                 width: 1
-                height: Theme.dockIcon * 0.75
+                height: dock.iconSize * 0.75
                 color: Theme.glassStroke
             }
         }
