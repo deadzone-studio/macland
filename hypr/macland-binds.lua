@@ -2,8 +2,15 @@
 -- czego tam nie ma, bierze się z domyślnych niżej. Po zapisie Ustawienia robią `hyprctl reload`.
 -- Użycie: dofile(root .. "/hypr/macland-binds.lua")(root, "SUPER", { launchpad = "SUPER + D", close = "" })
 --   drugi argument: modyfikator domyślnych skrótów, trzeci (opcjonalny): inne domyślne ("" = bez skrótu)
+-- Profil SUPER (prawdziwy pulpit): tylko klawisze wolne w typowym configu Hyprlanda, okienkowe zostają użytkownika.
+-- Ustawienia > Skróty pokazują te same domyślne (PageShortcuts.qml ma tę samą tabelę) — zmieniasz tu, zmień i tam.
+local SUPER_DEFAULTS = {
+    spotlight = "SUPER + SPACE", launchpad = "SUPER + D", settings = "SUPER + COMMA",
+    notifications = "SUPER + SHIFT + N", widgets = "SUPER + SHIFT + W",
+    terminal = "", close = "", fullscreen = "", float = "", restart = "",
+}
 return function(root, mod, defaults)
-    defaults = defaults or {}
+    defaults = defaults or (mod == "SUPER" and SUPER_DEFAULTS) or {}
     local ipc = root .. "/tools/lab-ipc.sh "
 
     -- akcja -> { domyślne klawisze, dispatcher }
