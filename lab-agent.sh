@@ -3,6 +3,7 @@
 cd "$(dirname "$(readlink -f "$0")")"
 export THEME_LAB="$PWD"
 # laby działają na wspólnym D-Bus sesji: nie przejmujemy powiadomień prawdziwej sesji (testy pod dbus-run-session z =force)
+export MACLAND_MOD=ALT
 export MACLAND_NOTIFICATIONS="${MACLAND_NOTIFICATIONS:-off}"
 unset HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME
 # osobny konfig na każdy lab (widgets.json, settings.json, reminders.json) — nie ruszamy ~/.config/macland usera

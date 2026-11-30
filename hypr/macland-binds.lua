@@ -1,7 +1,9 @@
 -- Skróty MacLand. Ustawienia zapisują $XDG_CONFIG_HOME/macland/keybinds.lua (tabela akcja -> klawisze);
 -- czego tam nie ma, bierze się z domyślnych niżej. Po zapisie Ustawienia robią `hyprctl reload`.
--- Użycie: dofile(root .. "/hypr/macland-binds.lua")(root, "SUPER")   -- drugi argument: modyfikator domyślnych skrótów
-return function(root, mod)
+-- Użycie: dofile(root .. "/hypr/macland-binds.lua")(root, "SUPER", { launchpad = "SUPER + D", close = "" })
+--   drugi argument: modyfikator domyślnych skrótów, trzeci (opcjonalny): inne domyślne ("" = bez skrótu)
+return function(root, mod, defaults)
+    defaults = defaults or {}
     local ipc = root .. "/tools/lab-ipc.sh "
 
     -- akcja -> { domyślne klawisze, dispatcher }
@@ -29,6 +31,7 @@ return function(root, mod)
 
     for name, a in pairs(actions) do
         local keys = user[name]
+        if keys == nil then keys = defaults[name] end
         if keys == nil then keys = a[1] end
         if keys ~= "" and keys ~= false then      -- "" = skrót wyłączony
             pcall(hl.unbind, keys)                 -- zdejmuje to, co było na tych klawiszach (np. stary launcher)
