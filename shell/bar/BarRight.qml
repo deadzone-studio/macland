@@ -11,12 +11,35 @@ Row {
     id: root
     spacing: 4
 
-    RightRecWatch { id: rec }
+    RightRecWatch { id: recWatch }
     // pasek, w którym siedzi ta strefa (Bar.qml: pasek na każdym ekranie, `primary` = główny ekran)
     readonly property var barWindow: QsWindow.window
     readonly property var barScreen: barWindow ? barWindow.screen : null
 
-    RightControlPopup { id: controlPopup; rec: rec; screen: root.barScreen }
+    // centrum sterowania: okno istnieje tylko, gdy otwarte (i chwilę na animację zamknięcia), ekran paska dostaje raz
+    property bool controlOpen: false
+    property bool controlAlive: false
+    property real controlClosedAt: 0        // klik w przycisk tuż po zamknięciu kliknięciem obok nie otwiera od razu
+    function toggleControl() {
+        if (controlOpen) closeControl()
+        else if (root.barScreen && Date.now() - controlClosedAt > 250) { controlKill.stop(); controlAlive = true; controlOpen = true }
+    }
+    function closeControl() {
+        if (!controlOpen) return
+        controlOpen = false
+        controlClosedAt = Date.now()
+        controlKill.restart()
+    }
+    Timer { id: controlKill; interval: Theme.anim + 60; onTriggered: if (!root.controlOpen) root.controlAlive = false }
+    LazyLoader {
+        active: root.controlAlive && !!root.barScreen
+        RightControlPopup {
+            screen: root.barScreen
+            rec: recWatch
+            want: root.controlOpen
+            onDismiss: root.closeControl()
+        }
+    }
 
     function toggleCenter() { NotifStore.centerOpen = !NotifStore.centerOpen }
     function nextLayout() { Quickshell.execDetached(["hyprctl", "switchxkblayout", "main", "next"]) }
@@ -25,13 +48,13 @@ Row {
     IpcHandler {
         target: "barright"
         enabled: !!root.barWindow && !!root.barWindow.primary   // tylko pasek głównego ekranu
-        function control(): void { controlPopup.toggle() }
+        function control(): void { root.toggleControl() }
         function tray(): void { trayRow.toggle() }
         function layout(): void { root.nextLayout() }
         function clock(): void { root.toggleCenter() }
         function state(): string {
             return JSON.stringify({
-                control: controlPopup.open,
+                control: root.controlOpen,
                 tray: trayRow.expanded,
                 trayItems: trayRow.items.length,
                 layout: keyboard.code,
@@ -39,7 +62,7 @@ Row {
                 lang: I18n.lang,
                 center: NotifStore.centerOpen,
                 dnd: NotifStore.dnd,
-                recording: rec.apps,
+                recording: recWatch.apps,
             })
         }
     }
@@ -57,7 +80,7 @@ Row {
     // pomarańczowa kropka: coś używa mikrofonu/kamery
     Item {
         anchors.verticalCenter: parent.verticalCenter
-        visible: rec.active
+        visible: recWatch.active
         width: 14
         height: 24
         Rectangle {
@@ -69,8 +92,8 @@ Row {
 
     RightButton {
         anchors.verticalCenter: parent.verticalCenter
-        active: controlPopup.open
-        onClicked: controlPopup.toggle()
+        active: root.controlOpen
+        onClicked: root.toggleControl()
         RightIcon { anchors.verticalCenter: parent.verticalCenter; name: "sliders"; size: 16 }
     }
 

@@ -6,20 +6,17 @@ import Quickshell.Hyprland
 import QtQuick
 import ".."
 
+// Okno tworzy i niszczy BarRight (LazyLoader): ekran paska dostaje raz, przy tworzeniu, nigdy na żywo
+// (QWindow::setScreen na istniejącym oknie wywracał quickshella). Otwarte/zamknięte mówi `want` z BarRight.
 PanelWindow {
     id: popup
-    property bool open: false
+    property bool want: true            // BarRight chce go widzieć (false = animacja zamknięcia, potem zniknie)
     property var rec                    // RightRecWatch
-    property real closedAt: 0           // kiedy zamknięty (żeby klik w przycisk nie otwierał od razu ponownie)
+    signal dismiss()                    // klik obok albo Esc: BarRight zamyka
 
-    function toggle() {
-        if (open) open = false
-        else if (Date.now() - closedAt > 250) open = true
-    }
-    onOpenChanged: {
-        if (open) { sink.reload(); source.reload() }
-        else closedAt = Date.now()
-    }
+    property bool shown: false
+    readonly property bool open: want && shown
+    Component.onCompleted: shown = true
 
     WlrLayershell.namespace: "tl-popup"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -30,12 +27,11 @@ PanelWindow {
     implicitWidth: 300
     implicitHeight: body.implicitHeight + 28
     color: "transparent"
-    visible: open || panel.opacity > 0
 
     HyprlandFocusGrab {
         windows: [popup]
         active: popup.open
-        onCleared: popup.open = false
+        onCleared: popup.dismiss()
     }
 
     Item {
@@ -45,7 +41,7 @@ PanelWindow {
         transform: Translate { y: popup.open ? 0 : -6; Behavior on y { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } } }
         Behavior on opacity { NumberAnimation { duration: Theme.anim; easing.type: Theme.animEasing } }
         focus: true
-        Keys.onEscapePressed: popup.open = false
+        Keys.onEscapePressed: popup.dismiss()
 
         GlassPanel { anchors.fill: parent; radius: Theme.radius }
 
